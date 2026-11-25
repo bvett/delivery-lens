@@ -246,7 +246,15 @@ export default function App() {
         ? successful.filter(
             (o) => `${o.run.id}/${o.outcome.scenario.id}` === detailSelection,
           )
-        : successful.slice(0, tab >= 2 ? Math.min(seriesLimit, 12) : 1);
+        : successful.slice(
+            0,
+            tab < 2
+              ? 1
+              : tab == 2 // Use all scenarios for Mean Stage Loss plot
+                ? successful.length
+                : Math.min(seriesLimit, 12),
+          );
+
       const result = [];
       for (const item of selection) {
         const key = `${item.run.id}/${item.outcome.scenario.id}`;
@@ -1019,7 +1027,11 @@ export default function App() {
                     value={detailSelection}
                     onChange={(e) => setDetailSelection(e.target.value)}
                   >
-                    <option value="">First 12 selected scenarios</option>
+                    {tab == 2 ? (
+                      <option value="">All scenarios</option>
+                    ) : (
+                      <option value="">First 12 selected scenarios</option>
+                    )}
                     {successful.map(({ run, outcome }) => (
                       <option
                         key={`${run.id}/${outcome.scenario.id}`}

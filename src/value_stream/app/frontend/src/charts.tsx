@@ -204,16 +204,67 @@ export function Charts({
     note =
       "Lower is better. One seeded simulation per scenario; differences are observations, not estimates of statistical significance.";
   } else if (tab === 2) {
-    traces = details.map(({ run, outcome, view }) => ({
-      type: "bar",
-      name: `${run.name} · team ${outcome.scenario.settings.team_size}`,
-      x: view.metrics.stages.map((s) => s.label),
-      y: view.metrics.stages.map((s) => s.loss_percent),
-      marker: { color: color(run.id + outcome.scenario.id) },
-      text: view.metrics.stages.map((s) => `${s.visits} stage visits`),
-      hovertemplate:
-        "%{x}<br>%{y:.2f}% · %{text}<extra>%{fullData.name}</extra>",
-    }));
+    // Mean Stage Loss plot
+
+    /*
+      Present stage-based loss as a cadence-level average of losses across all scenarios.
+      This enables cadence-based comparisons to be made across models that may vary in 
+      multiple dimensions.
+    */
+
+    // Group details by {run,cadence}.
+    const grouped_details = Map.groupBy(
+      details,
+      (detail: { run: Run; outcome: Outcome; view: ResultView }) =>
+        `${detail.run.id}/${detail.outcome.scenario.settings.deployment_cadence}`,
+    );
+
+    //Associates each cadence with the average loss for each workflow stage.
+    const aggregated_details: {
+      run: Run;
+      outcome: Outcome;
+      view: ResultView;
+      stage_loss_avgs: Map<string, number>;
+    }[] = [];
+
+    for (const cadence_details of grouped_details.values()) {
+      // Extract and flatten stage-based data for the cadence
+      const stages = cadence_details.map((cd) => cd.view.metrics.stages).flat();
+
+      // Group the stages by label (name)
+      const stage_groups = Map.groupBy(
+        stages,
+        (s: { label: string; stage: string; loss_percent: number }) => s.label,
+      );
+
+      // Calculate the average loss, per stage
+      const stage_averages = new Map(
+        [...stage_groups].map(([label, losses]) => [
+          label,
+          losses.reduce((sum, n) => sum + n.loss_percent, 0) / losses.length,
+        ]),
+      );
+
+      // Associate the stage averages with a representative record for the cadence.
+
+      const combined = {
+        ...cadence_details[0],
+        ...{ stage_loss_avgs: stage_averages },
+      };
+
+      aggregated_details.push(combined);
+    }
+
+    traces = aggregated_details.map(
+      ({ run, outcome, view, stage_loss_avgs }) => ({
+        type: "bar",
+        name: `${run.name}: interval=${outcome.scenario.model.deployment_cadence}`,
+        x: [...stage_loss_avgs.keys()],
+        y: [...stage_loss_avgs.values()],
+        marker: { color: color(run.id + outcome.scenario.id) },
+        hovertemplate: "%{x}<br>%{y:.2f}%<extra>%{fullData.name}</extra> ",
+      }),
+    );
     xTitle = "Workflow stage";
     yTitle = "Mean stage-visit loss (%)";
     note =
