@@ -258,7 +258,7 @@ export function Charts({
     traces = aggregated_details.map(
       ({ run, outcome, view, stage_loss_avgs }) => ({
         type: "bar",
-        name: `${run.name}: interval=${outcome.scenario.model.deployment_cadence}`,
+        name: `${run.name} @ interval:${outcome.scenario.model.deployment_cadence}`,
         x: [...stage_loss_avgs.keys()],
         y: [...stage_loss_avgs.values()],
         marker: { color: color(run.id + outcome.scenario.id) },
@@ -270,35 +270,95 @@ export function Charts({
     note =
       "Equal weighting of completed development-task stage visits, including rework and failures. These means do not add up to overall value lost.";
   } else if (tab === 3) {
+    // Resource Utilization Plot
+
+    /*
+      Provides a breakdown of how resources used for Development, QA, and Deployment
+      are utilized.  Activity is classified as:
+      
+      Idle: Resource is not being utilized
+
+      Interrupted: Resource paused ongoing work to complete a task that required immediate 
+        attention.  An example is support work.
+
+      Unproductive: Work performed on a task by a resource was unsuccessful.  Examples include 
+        a failed QA test or failed deployment attempt.
+
+      Productive: Work was successfully performed on a task.
+
+      Values are presented as a percentage of total simulation time, and are grouped
+      by simulation run and cadence.
+
+    */
+
     const categories = [
-      ["idle_t", "Recorded idle"],
-      ["success_t", "Successful work"],
-      ["failure_t", "Failed work"],
-      ["interruption_t", "Interruption duration"],
+      ["failure_t", "Unproductive"],
+      ["success_t", "Productive"],
+      ["interruption_t", "Interrupted"],
+      ["idle_t", "Idle"],
     ];
-    traces = categories.map(([key, label], i) => ({
-      type: "bar",
-      name: label,
-      x: details.flatMap((d) =>
-        d.view.metrics.activity.map(
-          (a) =>
-            `${d.run.name} · team ${d.outcome.scenario.settings.team_size}<br>${a.label}`,
-        ),
-      ),
-      y: details.flatMap((d) =>
-        d.view.metrics.activity.map((a) => a.shares[key]),
-      ),
-      marker: { color: palette[i] },
-      text: details.flatMap((d) =>
-        d.view.metrics.activity.map(
-          (a) => `${a.durations[key].toFixed(2)} recorded time units`,
-        ),
-      ),
-      hovertemplate: "%{text}<br>%{y:.2f}%<extra>%{fullData.name}</extra>",
-    }));
+
+    /* Group data by simulation run and cadence.  Within each group, multiple data 
+       elements represent scenarios that vary by non-cadence parameters such as team size,
+       efficiencies, error rates, etc.
+    */
+
+    const grouped_details = Map.groupBy(
+      details,
+      (detail: { run: Run; outcome: Outcome; view: ResultView }) =>
+        `${detail.run.name} @ interval:${detail.outcome.scenario.settings.deployment_cadence}`,
+    );
+
+    // Produce a trace for each run/cadence and category
+
+    traces = categories.flatMap(([cat_key, cat_label], cat_index) => {
+      const result = Array.from(grouped_details.entries()).flatMap(
+        ([cadence, detail_group], idx) => {
+          const activities = detail_group.flatMap(
+            (detail: { run: Run; outcome: Outcome; view: ResultView }) => {
+              return detail.view.metrics.activity;
+            },
+          );
+
+          const grouped_activities = Map.groupBy(activities, (d) => d.label);
+
+          const data_aggregated = new Map<string, number>();
+
+          // Calculate the averages for the time category (cat_key) for each resource type
+
+          for (const [
+            label,
+            stage_activities,
+          ] of grouped_activities.entries()) {
+            const avg =
+              stage_activities.reduce(
+                (sum, a) => sum + (a.shares[cat_key] ? a.shares[cat_key] : 0),
+                0,
+              ) / stage_activities.length;
+
+            data_aggregated.set(label, avg);
+          }
+
+          const trace: Data = {
+            type: "bar",
+            name: cat_label,
+            offsetgroup: `${cadence}`,
+            x: Array.from(data_aggregated.keys()),
+            y: Array.from(data_aggregated.values()),
+            text: Array.from(data_aggregated.values()).map(
+              (v) => `${v.toFixed(2)}`,
+            ),
+            marker: { color: palette[cat_index] },
+            hovertemplate: "%{y:.2f}%<extra> %{fullData.offsetgroup}</extra>",
+            showlegend: idx == 0,
+          };
+          return trace;
+        },
+      );
+      return result;
+    });
+
     yTitle = "Recorded activity share (%)";
-    note =
-      "Recorded activity share, not total capacity utilization. Durations can overlap during interruptions and exclude unrecorded unused capacity.";
   } else {
     traces = details.flatMap(({ run, outcome, view }) =>
       view.metrics.backlog.map((b) => ({
