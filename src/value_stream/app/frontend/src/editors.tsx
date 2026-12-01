@@ -27,12 +27,6 @@ export const fields: Record<
     help: "Linear spans both bounds at each team size; normal uses bounded random draws.",
     step: 1,
   },
-  deployment_cadence: {
-    label: "Deployment Interval",
-    help: "Time units; 0 means continuous",
-    step: 1,
-    min: 0,
-  },
   qa_size: {
     label: "QA Pool Size",
     help: "Concurrent testers",
@@ -64,6 +58,12 @@ export const fields: Record<
     help: "Concurrent deployments",
     step: 1,
     min: 1,
+  },
+  deployment_cadence: {
+    label: "Deployment Interval",
+    help: "Time units; 0 means continuous",
+    step: 1,
+    min: 0,
   },
   deployment_duration: {
     label: "Deployment Duration",
@@ -399,7 +399,6 @@ export function ModelEditor({
     "efficiency_min",
     "efficiency_max",
     "distribution",
-    "deployment_cadence",
   ] as const;
   return (
     <div className="editor-section">
