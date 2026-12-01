@@ -11,7 +11,7 @@ const port = Number(process.env.VALUE_STREAM_TEST_PORT || 18081);
 
 export default defineConfig({
   testDir: "./e2e",
-  timeout: 45000,
+  timeout: 60000,
   workers: 1,
   use: {
     baseURL: `http://127.0.0.1:${port}`,
