@@ -358,6 +358,7 @@ export function Charts({
       return result;
     });
 
+    xTitle = "Workflow Stage";
     yTitle = "Recorded activity share (%)";
   } else {
     // Resource Backlog Plot
