@@ -36,11 +36,11 @@ const Charts = lazy(() =>
   import("./charts").then((module) => ({ default: module.Charts })),
 );
 const tabs = [
-  "Value lost / team size",
-  "Value lost / deployment interval",
-  "Mean stage loss",
-  "Resource utilization",
-  "Resource backlog",
+  "Value Lost / Team Size",
+  "Value Lost / Deployment Interval",
+  "Mean Stage Loss",
+  "Resource Utilization",
+  "Resource Backlog",
 ];
 const percent = (v: number | null | undefined) =>
   v == null ? "N/A" : `${v.toFixed(2)}%`;
@@ -246,7 +246,15 @@ export default function App() {
         ? successful.filter(
             (o) => `${o.run.id}/${o.outcome.scenario.id}` === detailSelection,
           )
-        : successful.slice(0, tab >= 2 ? Math.min(seriesLimit, 12) : 1);
+        : successful.slice(
+            0,
+            tab < 2
+              ? 1
+              : tab == 2 || tab == 3 || tab == 4 // Use all scenarios for Mean Stage Loss plot
+                ? successful.length
+                : Math.min(seriesLimit, 12),
+          );
+
       const result = [];
       for (const item of selection) {
         const key = `${item.run.id}/${item.outcome.scenario.id}`;
@@ -504,7 +512,7 @@ export default function App() {
             className="text-button light"
             onClick={() => void action(newWorkspace)}
           >
-            New workspace
+            New Workspace
           </button>
         </div>
       </header>
@@ -617,7 +625,7 @@ export default function App() {
                 type="submit"
                 disabled={busy || !!active || historical}
               >
-                Preview sweep
+                Preview Sweep
               </button>
               {preview && !dirty && (
                 <div className="preview-box">
@@ -634,7 +642,7 @@ export default function App() {
                 </div>
               )}
               <label className="field">
-                <span>Comparison name</span>
+                <span>Comparison Name</span>
                 <input
                   value={comparisonName}
                   maxLength={120}
@@ -654,7 +662,7 @@ export default function App() {
                 }
                 onClick={() => void action(startManual)}
               >
-                Run {totalModels || ""} scenarios <span aria-hidden>↗</span>
+                Run {totalModels || ""} Scenarios <span aria-hidden>↗</span>
               </button>
               {dirty && (
                 <p className="hint">Preview your inputs before running.</p>
@@ -666,7 +674,7 @@ export default function App() {
           <div className="results-heading">
             <div>
               <p className="eyebrow">YOUR EXPERIMENT</p>
-              <h2>Results & comparisons</h2>
+              <h2>Results & Comparisons</h2>
             </div>
             <span className="pill">{workspace.runs.length} runs</span>
           </div>
@@ -1019,7 +1027,11 @@ export default function App() {
                     value={detailSelection}
                     onChange={(e) => setDetailSelection(e.target.value)}
                   >
-                    <option value="">First 12 selected scenarios</option>
+                    {tab == 2 || tab == 3 || tab == 4 ? (
+                      <option value="">All scenarios</option>
+                    ) : (
+                      <option value="">First 12 selected scenarios</option>
+                    )}
                     {successful.map(({ run, outcome }) => (
                       <option
                         key={`${run.id}/${outcome.scenario.id}`}
@@ -1035,7 +1047,7 @@ export default function App() {
                 className="text-button"
                 onClick={() => setZoomRevision((v) => v + 1)}
               >
-                Reset zoom
+                Reset Zoom
               </button>
             </div>
             <div role="tabpanel" id="plot-panel" aria-labelledby={`tab-${tab}`}>

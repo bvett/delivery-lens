@@ -5,87 +5,87 @@ export const fields: Record<
   { label: string; help: string; step: number; min?: number; max?: number }
 > = {
   team_size: {
-    label: "Team size",
+    label: "Team Size",
     help: "Number of developers",
     step: 1,
     min: 1,
   },
   efficiency_min: {
-    label: "Minimum efficiency",
+    label: "Minimum Efficiency",
     help: "Story points per time unit",
     step: 0.1,
     min: 0,
   },
   efficiency_max: {
-    label: "Maximum efficiency",
+    label: "Maximum Efficiency",
     help: "Story points per time unit",
     step: 0.1,
     min: 0,
   },
   distribution: {
-    label: "Efficiency distribution",
+    label: "Efficiency Distribution",
     help: "Linear spans both bounds at each team size; normal uses bounded random draws.",
     step: 1,
   },
-  deployment_cadence: {
-    label: "Deployment interval",
-    help: "Time units; 0 means continuous",
-    step: 1,
-    min: 0,
-  },
   qa_size: {
-    label: "QA pool size",
+    label: "QA Pool Size",
     help: "Concurrent testers",
     step: 1,
     min: 1,
   },
   qa_time_cost: {
-    label: "QA time per story point",
+    label: "QA Time per Story Point",
     help: "Time units per story point",
     step: 0.05,
     min: 0,
   },
   qa_failure_rate: {
-    label: "QA failure rate (%)",
+    label: "QA Failure Rate (%)",
     help: "Percent from 0 to 100",
     step: 0.05,
     min: 0,
     max: 1,
   },
   qa_failure_cost: {
-    label: "QA rework (%)",
+    label: "QA Rework Effort (%)",
     help: "Percent of original effort to repeat",
     step: 0.05,
     min: 0,
     max: 1,
   },
   toolchain_size: {
-    label: "Deployment pool size",
+    label: "Deployment Pool Size",
     help: "Concurrent deployments",
     step: 1,
     min: 1,
   },
+  deployment_cadence: {
+    label: "Deployment Interval",
+    help: "Time units; 0 means continuous",
+    step: 1,
+    min: 0,
+  },
   deployment_duration: {
-    label: "Deployment duration",
+    label: "Deployment Duration",
     help: "Simulation time units",
     step: 0.25,
     min: 0,
   },
   deployment_failure_rate: {
-    label: "Deployment failure rate (%)",
+    label: "Deployment Failure Rate (%)",
     help: "Percent from 0 to 100",
     step: 0.05,
     min: 0,
     max: 1,
   },
   support_interval: {
-    label: "Support interval",
+    label: "Support Interval",
     help: "Time between support tasks; blank disables support",
     step: 1,
     min: 0,
   },
   support_task_story_points: {
-    label: "Support task effort",
+    label: "Support Task Effort",
     help: "Story points per support task",
     step: 0.25,
     min: 0,
@@ -171,7 +171,7 @@ export function TaskEditor({
         </select>
         {v.kind === "constant" ? (
           <NumberField
-            label={`${label} value`}
+            label={key == "initial_value" ? `${label}` : `${label} Value`}
             value={v.value}
             step={0.1}
             change={(next) => set(key, { ...v, value: next })}
@@ -179,13 +179,13 @@ export function TaskEditor({
         ) : (
           <div className="two-col">
             <NumberField
-              label={`${label} minimum`}
+              label={`${label} Minimum`}
               value={v.minimum}
               step={0.1}
               change={(next) => set(key, { ...v, minimum: next })}
             />
             <NumberField
-              label={`${label} maximum`}
+              label={`${label} Maximum`}
               value={v.maximum}
               step={0.1}
               change={(next) => set(key, { ...v, maximum: next })}
@@ -199,11 +199,11 @@ export function TaskEditor({
     <div className="editor-section">
       <div className="section-heading">
         <span className="step">01</span>
-        <h2>Define the work</h2>
+        <h2>Define the Work</h2>
       </div>
       <p className="muted">Every scenario receives this same set of tasks.</p>
       <label className="field">
-        <span>Task-set name</span>
+        <span>Task-Set Name</span>
         <input
           value={value.name}
           maxLength={120}
@@ -211,15 +211,15 @@ export function TaskEditor({
         />
       </label>
       <NumberField
-        label="Task count"
+        label="Task Count"
         value={value.count}
         min={1}
         change={(v) => set("count", v)}
       />
-      {quantity("story_points", "Story points")}
-      {quantity("initial_value", "Initial value")}
+      {quantity("story_points", "Story Points")}
+      {quantity("initial_value", "Initial Value")}
       <NumberField
-        label="Depreciation per time unit (%)"
+        label="Depreciation per Time Unit (%)"
         value={value.depreciation_rate * 100}
         step={0.1}
         max={100}
@@ -228,7 +228,7 @@ export function TaskEditor({
       <details>
         <summary>Reproducibility</summary>
         <NumberField
-          label="Task generation seed"
+          label="Task Generation Seed"
           value={value.seed}
           change={(v) => set("seed", v)}
         />
@@ -399,13 +399,12 @@ export function ModelEditor({
     "efficiency_min",
     "efficiency_max",
     "distribution",
-    "deployment_cadence",
   ] as const;
   return (
     <div className="editor-section">
       <div className="section-heading">
         <span className="step">02</span>
-        <h2>Shape the delivery system</h2>
+        <h2>Shape the Delivery System</h2>
       </div>
       <p className="muted">
         Sweep several properties to explore every combination.
@@ -414,7 +413,7 @@ export function ModelEditor({
         <article className="model-card" key={d.id}>
           <div className="model-title">
             <label className="field">
-              <span>Model name</span>
+              <span>Model Name</span>
               <input
                 value={d.name}
                 maxLength={120}
@@ -422,7 +421,7 @@ export function ModelEditor({
               />
             </label>
             <button
-              title="Duplicate model"
+              title="Duplicate Model"
               aria-label={`Duplicate ${d.name}`}
               type="button"
               className="icon-button"
@@ -460,7 +459,7 @@ export function ModelEditor({
             />
           ))}
           <details>
-            <summary>QA, deployment & support</summary>
+            <summary>QA, Deployment & Support</summary>
             {(Object.keys(fields) as (keyof Settings)[])
               .filter((key) => !(core as readonly string[]).includes(key))
               .map((key) => (
@@ -473,14 +472,14 @@ export function ModelEditor({
               ))}
           </details>
           <details>
-            <summary>Team & execution seeds</summary>
+            <summary>Team & Execution Seeds</summary>
             <NumberField
-              label="Team generation seed"
+              label="Team Generation Seed"
               value={d.team_seed}
               change={(v) => set(i, { ...d, team_seed: v })}
             />
             <NumberField
-              label="Execution seed"
+              label="Execution Seed"
               value={d.execution_seed}
               change={(v) => set(i, { ...d, execution_seed: v })}
             />

@@ -9,14 +9,14 @@ test("real simulations, baseline, interactive cache, exports, refresh, plots and
   await expect(
     page.getByRole("heading", { name: "Find where value slips away." }),
   ).toBeVisible();
-  await page.getByLabel("Task count", { exact: true }).fill("12");
+  await page.getByLabel("Task Count", { exact: true }).fill("12");
   await page
-    .getByRole("button", { name: "Preview sweep", exact: true })
+    .getByRole("button", { name: "Preview Sweep", exact: true })
     .click();
   await expect(
-    page.getByRole("button", { name: /Run 9 scenarios/ }),
+    page.getByRole("button", { name: /Run 9 Scenarios/ }),
   ).toBeEnabled();
-  await page.getByRole("button", { name: /Run 9 scenarios/ }).click();
+  await page.getByRole("button", { name: /Run 9 Scenarios/ }).click();
   await expect(page.locator(".status-succeeded")).toHaveCount(9, {
     timeout: 30000,
   });
@@ -45,14 +45,14 @@ test("real simulations, baseline, interactive cache, exports, refresh, plots and
     page.getByText(/percentage points.*Observed difference/).first(),
   ).toBeVisible();
   await page.getByText("Baseline comparison", { exact: true }).first().click();
-  await page.getByRole("button", { name: "Reset zoom", exact: true }).click();
+  await page.getByRole("button", { name: "Reset Zoom", exact: true }).click();
   await expect.poll(xRange).toEqual(originalRange);
   await page
-    .getByRole("button", { name: "Pin Deployment interval: 1", exact: true })
+    .getByRole("button", { name: "Pin Deployment Interval: 1", exact: true })
     .click();
   await expect(
     page.getByRole("button", {
-      name: "Unpin Deployment interval: 1",
+      name: "Unpin Deployment Interval: 1",
       exact: true,
     }),
   ).toBeVisible();
@@ -60,14 +60,14 @@ test("real simulations, baseline, interactive cache, exports, refresh, plots and
   await expect(page.locator(".status-succeeded")).toHaveCount(12);
   await expect(
     page.getByRole("button", {
-      name: "Unpin Deployment interval: 1",
+      name: "Unpin Deployment Interval: 1",
       exact: true,
     }),
   ).toBeVisible();
   for (const name of [
-    "Mean stage loss",
-    "Resource utilization",
-    "Resource backlog",
+    "Mean Stage Loss",
+    "Resource Utilization",
+    "Resource Backlog",
   ]) {
     await page.getByRole("tab", { name, exact: true }).click();
     await expect(page.getByRole("tab", { name, exact: true })).toHaveAttribute(
@@ -77,7 +77,7 @@ test("real simulations, baseline, interactive cache, exports, refresh, plots and
     await expect(page.locator(".chart")).toHaveAttribute(
       "data-rendered-tab",
       String(
-        ["Mean stage loss", "Resource utilization", "Resource backlog"].indexOf(
+        ["Mean Stage Loss", "Resource Utilization", "Resource Backlog"].indexOf(
           name,
         ) + 2,
       ),
@@ -90,18 +90,18 @@ test("real simulations, baseline, interactive cache, exports, refresh, plots and
   await page.getByRole("link", { name: "summary CSV ↓" }).click();
   expect((await download).suggestedFilename()).toMatch(/^summary-/);
   await page
-    .getByRole("tab", { name: "Value lost / team size", exact: true })
+    .getByRole("tab", { name: "Value Lost / Team Size", exact: true })
     .click();
   await page
-    .getByRole("tab", { name: "Value lost / team size", exact: true })
+    .getByRole("tab", { name: "Value Lost / Team Size", exact: true })
     .press("ArrowRight");
   await expect(
     page.getByRole("tab", {
-      name: "Value lost / deployment interval",
+      name: "Value Lost / Deployment Interval",
       exact: true,
     }),
   ).toBeFocused();
-  await page.getByRole("button", { name: "Reset zoom", exact: true }).click();
+  await page.getByRole("button", { name: "Reset Zoom", exact: true }).click();
   await expect(page.locator(".chart")).toHaveAttribute(
     "data-rendered-tab",
     "1",
@@ -115,7 +115,7 @@ test("real simulations, baseline, interactive cache, exports, refresh, plots and
   });
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(
-    page.getByRole("heading", { name: "Results & comparisons" }),
+    page.getByRole("heading", { name: "Results & Comparisons" }),
   ).toBeVisible();
   const noOverflow = await page.evaluate(
     () => document.documentElement.scrollWidth <= window.innerWidth,
@@ -129,7 +129,7 @@ test("real simulations, baseline, interactive cache, exports, refresh, plots and
   // A 720-CSS-pixel viewport is the reflow available at 200% browser zoom on a 1440px display.
   await page.setViewportSize({ width: 720, height: 500 });
   await expect(
-    page.getByRole("button", { name: "Reset zoom", exact: true }),
+    page.getByRole("button", { name: "Reset Zoom", exact: true }),
   ).toBeVisible();
   await page.screenshot({
     path: testInfo.outputPath("zoom-200.png"),
@@ -193,9 +193,9 @@ test("incremental results stay visible when cancelling a whole job", async ({
   });
   await page.goto(`/?workspace=${w.id}`);
   await page
-    .getByRole("button", { name: "Preview sweep", exact: true })
+    .getByRole("button", { name: "Preview Sweep", exact: true })
     .click();
-  await page.getByRole("button", { name: /Run 100 scenarios/ }).click();
+  await page.getByRole("button", { name: /Run 100 Scenarios/ }).click();
   await expect
     .poll(() => page.locator(".status-succeeded").count(), { timeout: 30000 })
     .toBeGreaterThan(0);

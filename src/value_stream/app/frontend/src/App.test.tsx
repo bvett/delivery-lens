@@ -85,7 +85,7 @@ it("preserves URL order and tab across polling and back navigation", async () =>
   await waitFor(() =>
     expect(
       screen
-        .getByRole("tab", { name: "Resource backlog" })
+        .getByRole("tab", { name: "Resource Backlog" })
         .getAttribute("aria-selected"),
     ).toBe("true"),
   );
@@ -100,7 +100,7 @@ it("preserves URL order and tab across polling and back navigation", async () =>
   await waitFor(() =>
     expect(
       screen
-        .getByRole("tab", { name: "Value lost / team size" })
+        .getByRole("tab", { name: "Value Lost / Team Size" })
         .getAttribute("aria-selected"),
     ).toBe("true"),
   );
