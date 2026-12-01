@@ -170,7 +170,7 @@ def create_app(
                     if opened is not None:
                         opened.close()
 
-    app = FastAPI(title="Value Stream Application", version="1.0.0", lifespan=lifespan)
+    app = FastAPI(title="DeliveryLens Studio", version="1.0.0", lifespan=lifespan)
     app.state.store, app.state.gateway, app.state.coordinator = store, gateway, None
 
     def current_store() -> WorkspaceStore:

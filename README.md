@@ -1,4 +1,4 @@
-# Value Stream Simulator
+# DeliveryLens
 
 ![Version](https://img.shields.io/pypi/v/value-stream)
 ![Status](https://img.shields.io/pypi/status/value-stream)
@@ -19,11 +19,11 @@ The [Iron Triangle of Software Development](https://www.ambysoft.com/essays/brok
 
 While the adoption of best practices such as automated testing and continuous delivery promises major benefits, this needs to be taken in context. For some organizations, achieving daily releases of code with 100% unit test coverage may not be largest opportunity for improvement.
 
-Value Stream Simulator is a tool that models a software delivery ecosystem then distills its effectiveness to a single metric: _loss_. Loss is the depreciation of a feature's value from the time its need is identified to the time it is delivered and used. Lower loss is indicative of greater efficiency. By comparing the outcomes of different models, informed decisions on improvements can be made.
+DeliveryLens is a tool that models a software delivery ecosystem then distills its effectiveness to a single metric: _loss_. Loss is the depreciation of a feature's value from the time its need is identified to the time it is delivered and used. Lower loss is indicative of greater efficiency. By comparing the outcomes of different models, informed decisions on improvements can be made.
 
 ## Installation
 
-Value Stream Studio is distributed as a Docker image and Python package. Use whichever method is more convenient.
+DeliveryLens Studio is distributed as a Docker image and Python package. Use whichever method is more convenient.
 
 ### Docker
 
@@ -99,7 +99,7 @@ python -m value_stream.app
 
 ## Usage
 
-After starting the application service, open the Value Stream Simulation Studio at http://127.0.0.1:8081:
+After starting the application service, open DeliveryLens Studio at http://127.0.0.1:8081:
 ![Landing Page](./src/doc/img/readme/landing.png)
 
 ### Managing Workspaces
@@ -126,7 +126,7 @@ Comparing outcomes enables targeted improvements that result in the greatest red
 
 To perform a basic simulation:
 
-1. Use a browser to open the [Value Stream Simulation Studio](http://127.0.0.1:8081). If prompted, select _Start a New Workspace_.
+1. Use a browser to open [DeliveryLens Studio](http://127.0.0.1:8081). If prompted, select _Start a New Workspace_.
    ![Landing Page](./src/doc/img/readme/landing.png)
 2. Leave team sizes at 1, 13, 25. Leave task count at 500
 3. Scroll to the bottom of the left-side panel. Press **Preview Sweep**, then **Run 9 Scenarios**

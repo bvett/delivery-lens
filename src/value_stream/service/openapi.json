@@ -889,7 +889,7 @@
     }
   },
   "info": {
-    "title": "Value Stream Simulation Service",
+    "title": "DeliveryLens Simulator",
     "version": "0.4.1"
   },
   "openapi": "3.1.0",

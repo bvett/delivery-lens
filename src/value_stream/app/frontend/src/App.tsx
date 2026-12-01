@@ -473,7 +473,7 @@ export default function App() {
     return (
       <main className="startup">
         <span className="brand-symbol">↗</span>
-        <h1>Value Stream</h1>
+        <h1>DeliveryLens</h1>
         <p>
           {viewError?.message ||
             error?.message ||
@@ -500,7 +500,7 @@ export default function App() {
         <a className="brand" href={`?workspace=${workspace.id}`}>
           <span className="brand-symbol">↗</span>
           <span>
-            VALUE STREAM<small>SIMULATION STUDIO</small>
+            DELIVERY-LENS<small>STUDIO</small>
           </span>
         </a>
         <div className="top-actions">

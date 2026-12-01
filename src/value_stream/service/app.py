@@ -152,7 +152,7 @@ def create_app(
         return application.state.scheduler
 
     application = FastAPI(
-        title="Value Stream Simulation Service",
+        title="DeliveryLens Simulator",
         version=__version__,
         lifespan=lifespan,
     )
