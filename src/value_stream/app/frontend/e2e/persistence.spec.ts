@@ -199,7 +199,7 @@ test("exact links survive a real restart, historical context, and deletion", asy
         page.getByText(/Viewing a historical task set/),
       ).toBeVisible();
       await expect(
-        page.getByRole("button", { name: "Preview sweep", exact: true }),
+        page.getByRole("button", { name: "Preview Sweep", exact: true }),
       ).toBeDisabled();
       const editorAfter = await (await request.get(path)).json();
       expect(editorAfter.current_task_set).toBe(editorBefore.current_task_set);

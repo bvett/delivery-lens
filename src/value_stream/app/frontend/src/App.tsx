@@ -512,7 +512,7 @@ export default function App() {
             className="text-button light"
             onClick={() => void action(newWorkspace)}
           >
-            New workspace
+            New Workspace
           </button>
         </div>
       </header>
@@ -1047,7 +1047,7 @@ export default function App() {
                 className="text-button"
                 onClick={() => setZoomRevision((v) => v + 1)}
               >
-                Reset zoom
+                Reset Zoom
               </button>
             </div>
             <div role="tabpanel" id="plot-panel" aria-labelledby={`tab-${tab}`}>
