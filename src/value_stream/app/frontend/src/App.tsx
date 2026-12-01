@@ -250,7 +250,7 @@ export default function App() {
             0,
             tab < 2
               ? 1
-              : tab == 2 || tab == 3 // Use all scenarios for Mean Stage Loss plot
+              : tab == 2 || tab == 3 || tab == 4 // Use all scenarios for Mean Stage Loss plot
                 ? successful.length
                 : Math.min(seriesLimit, 12),
           );
@@ -1027,7 +1027,7 @@ export default function App() {
                     value={detailSelection}
                     onChange={(e) => setDetailSelection(e.target.value)}
                   >
-                    {tab == 2 || tab == 3 ? (
+                    {tab == 2 || tab == 3 || tab == 4 ? (
                       <option value="">All scenarios</option>
                     ) : (
                       <option value="">First 12 selected scenarios</option>

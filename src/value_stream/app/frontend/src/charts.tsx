@@ -360,23 +360,116 @@ export function Charts({
 
     yTitle = "Recorded activity share (%)";
   } else {
-    traces = details.flatMap(({ run, outcome, view }) =>
-      view.metrics.backlog.map((b) => ({
-        type: "scatter" as const,
-        mode: "lines" as const,
-        name: `${run.name} · team ${outcome.scenario.settings.team_size} · ${b.label}`,
-        x: b.time,
-        y: b.waiting,
-        line: {
-          shape: "hv" as const,
-          color: color(run.id + outcome.scenario.id + b.stage),
-        },
-        hovertemplate:
-          "Time %{x}<br>%{y} waiting requests<extra>%{fullData.name}</extra>",
-      })),
+    // Resource Backlog Plot
+
+    // Group details by {run,cadence}.
+    const grouped_details = Map.groupBy(
+      details,
+      (detail: { run: Run; outcome: Outcome; view: ResultView }) =>
+        `${detail.run.name} @ interval:${detail.outcome.scenario.settings.deployment_cadence}`,
     );
-    xTitle = "Simulation time";
-    yTitle = "Waiting resource requests";
+
+    traces = Array.from(grouped_details.entries()).flatMap(
+      ([cadence, detail_group], idx) => {
+        /* 
+          Calculate the average amount of time (as a percentage of
+          total simulation time) that a backlog existed for each
+          of the resource pools (Development, QA Testing, and 
+          Deployment).
+
+          Since there may be multiple scenario results for the 
+          same run & cadence, these need to be averaged together.
+
+        */
+
+        /*
+          Consolidate backlog data for detail_group
+          into single array
+        */
+
+        const all_backlogs = detail_group.flatMap(
+          (detail: { outcome: Outcome; run: Run; view: ResultView }) => {
+            return detail.view.metrics.backlog;
+          },
+        );
+
+        // Group backlogs by resource (label)
+
+        const backlogs_grouped = Map.groupBy(
+          all_backlogs,
+          (backlog: {
+            stage: string;
+            label: string;
+            time: number[];
+            waiting: number[];
+          }) => backlog.label,
+        );
+
+        const aggregated = new Map<string, number>();
+
+        for (const [label, backlogs] of backlogs_grouped.entries()) {
+          //Calculate average % backlogged time for each resource
+
+          const backlog_averages: number[] = [];
+
+          for (const backlog of backlogs) {
+            /*
+              backlog.time is an array of timestamps that correlate 
+              (by index) to backlog.waiting, which indicates how many
+              tasks were waiting for a resource at the corresponding
+              time.  Both arrays are equal-length.
+
+              First, construct time_deltas, which contains forward-looking
+              deltas:
+                time_deltas[x] = backlog.time[x+1] - backlog.time[x]
+                time_deltas[time_deltas.length-1] = 0
+
+            */
+
+            const time_deltas = backlog.time.map((t, i, arr) => {
+              return i < arr.length - 1 ? arr[i + 1] - t : 0;
+            });
+
+            /*
+              Calculate the average by summing all deltas where
+              there is a corresponding backlog, then dividing
+              by the last timestamp for the backlog
+            */
+
+            const avg =
+              time_deltas.reduce((sum, current, index) => {
+                return backlog.waiting[index] > 0 ? sum + current : sum;
+              }) / backlog.time[backlog.time.length - 1];
+
+            // store the average for the backlog
+            backlog_averages.push(avg);
+          }
+
+          const resource_average =
+            backlog_averages.reduce((sum, n) => sum + n, 0) /
+            backlog_averages.length;
+
+          aggregated.set(label, resource_average);
+        }
+
+        const trace: Data = {
+          type: "bar",
+          name: cadence,
+          x: Array.from(aggregated.keys()),
+          y: Array.from(aggregated.values()).map((v) => v * 100),
+          text: Array.from(aggregated.values()).map(
+            (v) => `${(v * 100).toFixed(2)}`,
+          ),
+          marker: { color: palette[idx] },
+          hovertemplate: "%{y:.2f}%<extra> %{fullData.name}</extra>",
+        };
+
+        return trace;
+      },
+    );
+
+    xTitle = "Workflow Stage";
+    yTitle = "Time Backlogged (%)";
 
     note =
       "Requests may contain batches of tasks. This excludes waiting for a deployment interval before requesting a resource.";
@@ -384,7 +477,7 @@ export function Charts({
       note += " Reduced-resolution display; CSV exports retain all events.";
   }
   const total = traces.length;
-  if (tab !== 3) traces = traces.slice(0, maxSeries);
+  if (tab <= 2) traces = traces.slice(0, maxSeries);
   const layout: Partial<Layout> = {
     autosize: false,
     width,
@@ -408,7 +501,7 @@ export function Charts({
       gridcolor: "#edf1ec",
       rangemode: "tozero",
       automargin: true,
-      type: tab === 4 ? "log" : "-",
+      type: "-",
     },
     legend: { orientation: "h", y: -0.28, font: { size: 11 } },
     barmode: tab === 3 ? "stack" : "group",
