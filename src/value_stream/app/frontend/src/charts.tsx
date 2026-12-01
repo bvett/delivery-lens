@@ -266,8 +266,8 @@ export function Charts({
         hovertemplate: "%{x}<br>%{y:.2f}%<extra>%{fullData.name}</extra> ",
       }),
     );
-    xTitle = "Workflow stage";
-    yTitle = "Mean stage-visit loss (%)";
+    xTitle = "Workflow Stage";
+    yTitle = "Mean Stage Loss (%)";
   } else if (tab === 3) {
     // Resource Utilization Plot
 
@@ -358,7 +358,7 @@ export function Charts({
     });
 
     xTitle = "Workflow Stage";
-    yTitle = "Recorded activity share (%)";
+    yTitle = "Time Share (%)";
   } else {
     // Resource Backlog Plot
 

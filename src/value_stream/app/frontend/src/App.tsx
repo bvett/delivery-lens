@@ -36,11 +36,11 @@ const Charts = lazy(() =>
   import("./charts").then((module) => ({ default: module.Charts })),
 );
 const tabs = [
-  "Value lost / team size",
-  "Value lost / deployment interval",
-  "Mean stage loss",
-  "Resource utilization",
-  "Resource backlog",
+  "Value Lost / Team Size",
+  "Value Lost / Deployment Interval",
+  "Mean Stage Loss",
+  "Resource Utilization",
+  "Resource Backlog",
 ];
 const percent = (v: number | null | undefined) =>
   v == null ? "N/A" : `${v.toFixed(2)}%`;
@@ -625,7 +625,7 @@ export default function App() {
                 type="submit"
                 disabled={busy || !!active || historical}
               >
-                Preview sweep
+                Preview Sweep
               </button>
               {preview && !dirty && (
                 <div className="preview-box">
@@ -642,7 +642,7 @@ export default function App() {
                 </div>
               )}
               <label className="field">
-                <span>Comparison name</span>
+                <span>Comparison Name</span>
                 <input
                   value={comparisonName}
                   maxLength={120}
@@ -662,7 +662,7 @@ export default function App() {
                 }
                 onClick={() => void action(startManual)}
               >
-                Run {totalModels || ""} scenarios <span aria-hidden>↗</span>
+                Run {totalModels || ""} Scenarios <span aria-hidden>↗</span>
               </button>
               {dirty && (
                 <p className="hint">Preview your inputs before running.</p>
@@ -674,7 +674,7 @@ export default function App() {
           <div className="results-heading">
             <div>
               <p className="eyebrow">YOUR EXPERIMENT</p>
-              <h2>Results & comparisons</h2>
+              <h2>Results & Comparisons</h2>
             </div>
             <span className="pill">{workspace.runs.length} runs</span>
           </div>

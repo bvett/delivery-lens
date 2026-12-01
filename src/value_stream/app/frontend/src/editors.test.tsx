@@ -40,17 +40,17 @@ describe("input behavior", () => {
       );
     }
     render(<Fixture />);
-    fireEvent.change(screen.getByLabelText("Team size mode"), {
+    fireEvent.change(screen.getByLabelText("Team Size mode"), {
       target: { value: "list" },
     });
-    fireEvent.blur(screen.getByLabelText("Team size values"), {
+    fireEvent.blur(screen.getByLabelText("Team Size values"), {
       target: { value: "2, 4, 6" },
     });
     expect(screen.getByRole("status").textContent).toContain(
       '"team_size":[2,4,6]',
     );
     fireEvent.click(screen.getByRole("button", { name: "Duplicate Example" }));
-    expect(screen.getAllByLabelText("Model name")).toHaveLength(2);
+    expect(screen.getAllByLabelText("Model Name")).toHaveLength(2);
   });
   it("converts fixed and swept percentage rates to API fractions", () => {
     function Fixture() {
@@ -63,16 +63,16 @@ describe("input behavior", () => {
       );
     }
     render(<Fixture />);
-    fireEvent.change(screen.getByLabelText("QA failure rate (%)"), {
+    fireEvent.change(screen.getByLabelText("QA Failure Rate (%)"), {
       target: { value: "25" },
     });
     expect(screen.getByRole("status").textContent).toContain(
       '"qa_failure_rate":0.25',
     );
-    fireEvent.change(screen.getByLabelText("QA failure rate (%) mode"), {
+    fireEvent.change(screen.getByLabelText("QA Failure Rate (%) mode"), {
       target: { value: "list" },
     });
-    fireEvent.blur(screen.getByLabelText("QA failure rate (%) values"), {
+    fireEvent.blur(screen.getByLabelText("QA Failure Rate (%) values"), {
       target: { value: "5, 10, 25" },
     });
     expect(screen.getByRole("status").textContent).toContain(
@@ -97,15 +97,15 @@ describe("input behavior", () => {
       );
     }
     render(<Fixture />);
-    fireEvent.change(screen.getByLabelText("Depreciation per time unit (%)"), {
+    fireEvent.change(screen.getByLabelText("Depreciation per Time Unit (%)"), {
       target: { value: "2" },
     });
     expect(screen.getByRole("status").textContent).toContain(
       '"depreciation_rate":0.02',
     );
-    fireEvent.change(screen.getByLabelText("Story points mode"), {
+    fireEvent.change(screen.getByLabelText("Story Points mode"), {
       target: { value: "uniform" },
     });
-    expect(screen.getByLabelText("Story points minimum")).toBeTruthy();
+    expect(screen.getByLabelText("Story Points Minimum")).toBeTruthy();
   });
 });
