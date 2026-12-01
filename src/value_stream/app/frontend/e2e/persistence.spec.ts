@@ -170,7 +170,7 @@ test("exact links survive a real restart, historical context, and deletion", asy
   request,
 }) => {
   test.setTimeout(240000);
-  const directory = mkdtempSync(join(tmpdir(), "value-stream-restart-"));
+  const directory = mkdtempSync(join(tmpdir(), "delivery-lens-restart-"));
   let server: ChildProcess | undefined;
   try {
     server = await start(directory);

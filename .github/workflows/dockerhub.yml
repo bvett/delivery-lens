@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: docker-hub
-      url: https://hub.docker.com/r/bvett/value-stream-studio
+      url: https://hub.docker.com/r/bvett/delivery-lens-studio
     permissions:
       packages: write
       attestations: write
@@ -31,7 +31,7 @@ jobs:
         id: meta
         uses: docker/metadata-action@v6
         with:
-          images: bvett/value-stream-studio
+          images: bvett/delivery-lens-studio
 
       - name: Set up QEMU
         uses: docker/setup-qemu-action@v4

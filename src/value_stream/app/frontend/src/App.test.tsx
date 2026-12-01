@@ -61,7 +61,7 @@ it("preserves URL order and tab across polling and back navigation", async () =>
     "",
     `/?workspace=${w}&run=${b}&run=${a}&tab=resource-backlog&tracking=yes`,
   );
-  sessionStorage.setItem("value-stream-tab", "1");
+  sessionStorage.setItem("delivery-lens-tab", "1");
   let reads = 0;
   vi.stubGlobal(
     "fetch",

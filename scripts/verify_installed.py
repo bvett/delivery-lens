@@ -98,7 +98,7 @@ def verify(wheel: Path) -> dict[str, object]:
     Returns:
         Real workspace/run identifiers and stable export hash across cold lifespans.
     """
-    with tempfile.TemporaryDirectory(prefix="value-stream-installed-") as temporary:
+    with tempfile.TemporaryDirectory(prefix="delivery-lens-installed-") as temporary:
         root = Path(temporary).resolve()
         site = root / "installed"
         environment = dict(

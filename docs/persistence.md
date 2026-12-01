@@ -15,7 +15,7 @@ its location in this order:
    `--service-database` for its owned local simulation service).
 2. `VALUE_STREAM_APP_DATABASE` or `VALUE_STREAM_SERVICE_DATABASE`, respectively.
 3. The component filename within an explicit `--data-dir`/factory `data_dir`,
-   `VALUE_STREAM_DATA_DIR`, or the platform's user data directory for `value-stream`.
+   `VALUE_STREAM_DATA_DIR`, or the platform's user data directory for `delivery-lens`.
 
 An explicit filename that does not exist creates an empty initialized database.
 A default filename starts from an exact verified copy of its bundled snapshot,
@@ -135,13 +135,13 @@ Both images default `VALUE_STREAM_DATA_DIR` to `/data`. Mount a named volume or
 writable host directory there and preserve it when replacing the container:
 
 ```bash
-docker build -t value-stream-app -f Dockerfile.app .
-docker volume create value-stream-app-data
-docker run --rm -p 127.0.0.1:8081:8081 -v value-stream-app-data:/data value-stream-app
+docker build -t delivery-lens-studio -f Dockerfile.app .
+docker volume create delivery-lens-studio-data
+docker run --rm -p 127.0.0.1:8081:8081 -v delivery-lens-studio-data:/data delivery-lens-studio
 
-docker build -t value-stream-service -f Dockerfile .
-docker volume create value-stream-service-data
-docker run --rm -p 127.0.0.1:8080:8080 -v value-stream-service-data:/data value-stream-service
+docker build -t delivery-lens-simulator -f Dockerfile .
+docker volume create delivery-lens-simulator-data
+docker run --rm -p 127.0.0.1:8080:8080 -v delivery-lens-simulator-data:/data delivery-lens-simulator
 ```
 
 The application image owns its local simulation service unless given an external

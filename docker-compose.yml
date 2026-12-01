@@ -1,6 +1,6 @@
 services:
   app:
-    image: bvett/value-stream-studio:latest
+    image: bvett/delivery-lens-studio:latest
     volumes:
       - data:/data
     ports:

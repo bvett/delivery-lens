@@ -48,7 +48,7 @@ class TestDatabaseConfig(unittest.TestCase):
                 "value_stream.service.persistence.config.user_data_path", return_value=root
             ) as lookup:
                 config = DatabaseConfig.resolve("application", environ={})
-                lookup.assert_called_once_with("value-stream", appauthor=False)
+                lookup.assert_called_once_with("delivery-lens", appauthor=False)
             self.assertEqual(config.filename, "application.sqlite3")
             self.assertFalse(root.exists())
             with patch.dict(os.environ, {"VALUE_STREAM_DATA_DIR": str(root)}, clear=True):

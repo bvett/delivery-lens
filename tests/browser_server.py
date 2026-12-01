@@ -17,7 +17,7 @@ def main() -> None:
 
     previous = signal.signal(signal.SIGTERM, stop)
     try:
-        with TemporaryDirectory(prefix="value-stream-browser-") as directory:
+        with TemporaryDirectory(prefix="delivery-lens-browser-") as directory:
             os.environ["VALUE_STREAM_DATA_DIR"] = directory
             for name in (
                 "VALUE_STREAM_APP_DATABASE",

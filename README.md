@@ -1,17 +1,17 @@
 # DeliveryLens
 
-![Version](https://img.shields.io/pypi/v/value-stream)
-![Status](https://img.shields.io/pypi/status/value-stream)
-![Python Version](https://img.shields.io/python/required-version-toml?tomlFilePath=https%3A%2F%2Fraw.githubusercontent.com%2Fbvett%2Fvalue-stream-simulator%2Frefs%2Fheads%2Fmain%2Fpyproject.toml)
-![License](https://img.shields.io/github/license/bvett/value-stream-simulator)
+![Version](https://img.shields.io/pypi/v/delivery-lens)
+![Status](https://img.shields.io/pypi/status/delivery-lens)
+![Python Version](https://img.shields.io/python/required-version-toml?tomlFilePath=https%3A%2F%2Fraw.githubusercontent.com%2Fbvett%2Fdelivery-lens%2Frefs%2Fheads%2Fmain%2Fpyproject.toml)
+![License](https://img.shields.io/github/license/bvett/delivery-lens)
 
-![Build Status](https://github.com/bvett/value-stream-simulator/actions/workflows/ci.yml/badge.svg)
-![Coverage](https://img.shields.io/codecov/c/github/bvett/value-stream-simulator)
+![Build Status](https://github.com/bvett/delivery-lens/actions/workflows/ci.yml/badge.svg)
+![Coverage](https://img.shields.io/codecov/c/github/bvett/delivery-lens)
 
-[![Reliability Rating](https://sonarcloud.io/api/project_badges/measure?project=bvett_value-stream-simulator&metric=reliability_rating)](https://sonarcloud.io/summary/new_code?id=bvett_value-stream-simulator)
-[![Maintainability Rating](https://sonarcloud.io/api/project_badges/measure?project=bvett_value-stream-simulator&metric=sqale_rating)](https://sonarcloud.io/summary/new_code?id=bvett_value-stream-simulator)
-[![Technical Debt](https://sonarcloud.io/api/project_badges/measure?project=bvett_value-stream-simulator&metric=sqale_index)](https://sonarcloud.io/summary/new_code?id=bvett_value-stream-simulator)
-[![Duplicated Lines (%)](https://sonarcloud.io/api/project_badges/measure?project=bvett_value-stream-simulator&metric=duplicated_lines_density)](https://sonarcloud.io/summary/new_code?id=bvett_value-stream-simulator)
+[![Reliability Rating](https://sonarcloud.io/api/project_badges/measure?project=bvett_delivery-lens&metric=reliability_rating)](https://sonarcloud.io/summary/new_code?id=bvett_delivery-lens)
+[![Maintainability Rating](https://sonarcloud.io/api/project_badges/measure?project=bvett_delivery-lens&metric=sqale_rating)](https://sonarcloud.io/summary/new_code?id=bvett_delivery-lens)
+[![Technical Debt](https://sonarcloud.io/api/project_badges/measure?project=bvett_delivery-lens&metric=sqale_index)](https://sonarcloud.io/summary/new_code?id=bvett_delivery-lens-simulator)
+[![Duplicated Lines (%)](https://sonarcloud.io/api/project_badges/measure?project=bvett_delivery-lens&metric=duplicated_lines_density)](https://sonarcloud.io/summary/new_code?id=bvett_delivery-lens)
 
 Stop value leaks in your software delivery pipeline.
 
@@ -35,7 +35,7 @@ DeliveryLens Studio is distributed as a Docker image and Python package. Use whi
 # docker-compose.yml
 services:
   app:
-    image: bvett/value-stream-studio:latest
+    image: bvett/delivery-lens-studio:latest
     volumes:
       - data:/data
     ports:
@@ -70,8 +70,8 @@ docker compose down
 - Linux/Mac:
 
 ```shell
-mkdir value-stream-demo
-cd value-stream-demo
+mkdir delivery-lens-demo
+cd delivery-lens-demo
 python -m venv .venv
 source .venv/bin/activate
 ```
@@ -79,16 +79,16 @@ source .venv/bin/activate
 - Windows:
 
 ```shell
-md value-stream-demo
-cd value-stream-demo
+md delivery-lens-demo
+cd delivery-lens-demo
 python -m venv .venv
 .venv\Scripts\activate
 ```
 
-3. Install the value-stream package
+3. Install the delivery-lens package
 
 ```shell
-pip install value-stream
+pip install delivery-lens
 ```
 
 4. Start the application service (press ctrl-c to exit when finished with the demo)

@@ -6,7 +6,7 @@
         "description": "Stores application runtime configuration.",
         "properties": {
           "engine_version": {
-            "default": "value-stream-app-1",
+            "default": "delivery-lens-studio-1",
             "title": "Engine Version",
             "type": "string"
           },

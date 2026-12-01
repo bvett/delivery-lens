@@ -292,7 +292,7 @@ export interface components {
         AppConfig: {
             /**
              * Engine Version
-             * @default value-stream-app-1
+             * @default delivery-lens-studio-1
              */
             engine_version: string;
             error: components["schemas"]["ErrorEnvelope"] | null;

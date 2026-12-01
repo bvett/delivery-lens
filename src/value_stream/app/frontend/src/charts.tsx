@@ -56,7 +56,7 @@ function PlotSurface({
             displaylogo: false,
             scrollZoom: true,
             modeBarButtonsToRemove: ["lasso2d", "select2d"],
-            toImageButtonOptions: { format: "png", filename: "value-stream" },
+            toImageButtonOptions: { format: "png", filename: "delivery-lens" },
           });
           state.revision = next.layout.uirevision;
           if (!state.disposed && !state.pending)

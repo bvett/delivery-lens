@@ -42,9 +42,9 @@ jobs:
           uv run python scripts/verify_installed.py "$(find dist/app -name '*.whl' -print -quit)"
       - name: Verify real container recreation with persistent volumes
         run: |
-          docker build -t value-stream-service:ci -f Dockerfile .
-          docker build -t value-stream-application:ci -f Dockerfile.app .
-          uv run python scripts/verify_containers.py --application-image value-stream-application:ci --service-image value-stream-service:ci
+          docker build -t delivery-lens-simulator:ci -f Dockerfile .
+          docker build -t delivery-lens-studio:ci -f Dockerfile.app .
+          uv run python scripts/verify_containers.py --application-image delivery-lens-studio:ci --service-image delivery-lens-simulator:ci
       - name: Store artifacts
         uses: actions/upload-artifact@v7
         if: always()

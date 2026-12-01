@@ -22,7 +22,7 @@ artifacts = [
 exclude = ["src/value_stream/app/frontend/**"]
 
 [project]
-name = "value-stream"
+name = "delivery-lens"
 dynamic = ["version"]
 requires-python = ">=3.11"
 authors = [{ name = "Brian Vetter", email = "bvetter@gmail.com" }]
@@ -55,8 +55,8 @@ classifiers = [
 
 
 [project.urls]
-Repository = "https://github.com/bvett/value-stream-simulator.git"
-Issues = "https://github.com/bvett/value-stream-simulator/issues"
+Repository = "https://github.com/bvett/delivery-lens.git"
+Issues = "https://github.com/bvett/delivery-lens/issues"
 
 [tool.hatch.version]
 path = "src/value_stream/__version__.py"

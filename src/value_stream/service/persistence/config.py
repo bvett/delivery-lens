@@ -95,7 +95,7 @@ class DatabaseConfig:
             return cls(kind, _path(selected))
         directory = data_dir if data_dir is not None else environ.get("VALUE_STREAM_DATA_DIR")
         if directory is None:
-            directory = user_data_path("value-stream", appauthor=False)
+            directory = user_data_path("delivery-lens", appauthor=False)
         return cls(kind, _path(directory) / f"{kind.value}.sqlite3", use_bundle=True)
 
 
