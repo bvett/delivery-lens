@@ -48,11 +48,11 @@ test("real simulations, baseline, interactive cache, exports, refresh, plots and
   await page.getByRole("button", { name: "Reset Zoom", exact: true }).click();
   await expect.poll(xRange).toEqual(originalRange);
   await page
-    .getByRole("button", { name: "Pin Deployment interval: 1", exact: true })
+    .getByRole("button", { name: "Pin Deployment Interval: 1", exact: true })
     .click();
   await expect(
     page.getByRole("button", {
-      name: "Unpin Deployment interval: 1",
+      name: "Unpin Deployment Interval: 1",
       exact: true,
     }),
   ).toBeVisible();
@@ -60,7 +60,7 @@ test("real simulations, baseline, interactive cache, exports, refresh, plots and
   await expect(page.locator(".status-succeeded")).toHaveCount(12);
   await expect(
     page.getByRole("button", {
-      name: "Unpin Deployment interval: 1",
+      name: "Unpin Deployment Interval: 1",
       exact: true,
     }),
   ).toBeVisible();
