@@ -261,14 +261,13 @@ export function Charts({
         name: `${run.name} @ interval:${outcome.scenario.model.deployment_cadence}`,
         x: [...stage_loss_avgs.keys()],
         y: [...stage_loss_avgs.values()],
+        text: [...stage_loss_avgs.values()].map((v) => `${v.toFixed(2)}`),
         marker: { color: color(run.id + outcome.scenario.id) },
         hovertemplate: "%{x}<br>%{y:.2f}%<extra>%{fullData.name}</extra> ",
       }),
     );
     xTitle = "Workflow stage";
     yTitle = "Mean stage-visit loss (%)";
-    note =
-      "Equal weighting of completed development-task stage visits, including rework and failures. These means do not add up to overall value lost.";
   } else if (tab === 3) {
     // Resource Utilization Plot
 
