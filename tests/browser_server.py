@@ -17,12 +17,12 @@ def main() -> None:
 
     previous = signal.signal(signal.SIGTERM, stop)
     try:
-        with TemporaryDirectory(prefix="value-stream-browser-") as directory:
-            os.environ["VALUE_STREAM_DATA_DIR"] = directory
+        with TemporaryDirectory(prefix="delivery-lens-browser-") as directory:
+            os.environ["DELIVERY_LENS_DATA_DIR"] = directory
             for name in (
-                "VALUE_STREAM_APP_DATABASE",
-                "VALUE_STREAM_SERVICE_DATABASE",
-                "VALUE_STREAM_SERVICE_URL",
+                "DELIVERY_LENS_STUDIO_DATABASE",
+                "DELIVERY_LENS_SIMULATOR_DATABASE",
+                "DELIVERY_LENS_SIMULATOR_URL",
             ):
                 os.environ.pop(name, None)
             run_application()

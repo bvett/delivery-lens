@@ -30,7 +30,7 @@ class ServiceSettings:
         values = {}
         defaults = cls()
         for item in fields(cls):
-            name = f"VALUE_STREAM_{item.name.upper()}"
+            name = f"DELIVERY_LENS_{item.name.upper()}"
             if name in os.environ:
                 default = getattr(defaults, item.name)
                 values[item.name] = type(default)(os.environ[name])

@@ -59,7 +59,7 @@ export default function App() {
   const [busy, setBusy] = useState(false);
   const [config, setConfig] = useState<Config>();
   const [tab, setTab] = useState(
-    Number(sessionStorage.getItem("value-stream-tab") || 0),
+    Number(sessionStorage.getItem("delivery-lens-tab") || 0),
   );
   const [zoomRevision, setZoomRevision] = useState(0);
   const [seriesLimit, setSeriesLimit] = useState(12);
@@ -106,7 +106,8 @@ export default function App() {
       try {
         const selection = parseLocation(location.search);
         const id =
-          selection.workspace || localStorage.getItem("value-stream-workspace");
+          selection.workspace ||
+          localStorage.getItem("delivery-lens-workspace");
         const w = id
           ? await api<Workspace>(`/api/v1/workspaces/${id}`)
           : await api<Workspace>("/api/v1/workspaces", "POST");
@@ -121,7 +122,7 @@ export default function App() {
             : "",
         );
         if (selection.tab) setTab(tabSlugs.indexOf(selection.tab));
-        localStorage.setItem("value-stream-workspace", w.id);
+        localStorage.setItem("delivery-lens-workspace", w.id);
         workspaceRef.current = w;
         setWorkspace(w);
         setTaskSpec(w.task_spec);
@@ -461,11 +462,11 @@ export default function App() {
   }
   function selectTab(index: number) {
     setTab(index);
-    sessionStorage.setItem("value-stream-tab", String(index));
+    sessionStorage.setItem("delivery-lens-tab", String(index));
   }
   async function newWorkspace() {
     const w = await api<Workspace>("/api/v1/workspaces", "POST");
-    localStorage.setItem("value-stream-workspace", w.id);
+    localStorage.setItem("delivery-lens-workspace", w.id);
     location.href = `?workspace=${w.id}`;
   }
 
@@ -473,7 +474,7 @@ export default function App() {
     return (
       <main className="startup">
         <span className="brand-symbol">↗</span>
-        <h1>Value Stream</h1>
+        <h1>DeliveryLens</h1>
         <p>
           {viewError?.message ||
             error?.message ||
@@ -500,7 +501,7 @@ export default function App() {
         <a className="brand" href={`?workspace=${workspace.id}`}>
           <span className="brand-symbol">↗</span>
           <span>
-            VALUE STREAM<small>SIMULATION STUDIO</small>
+            DELIVERY-LENS<small>STUDIO</small>
           </span>
         </a>
         <div className="top-actions">
@@ -1299,7 +1300,7 @@ export default function App() {
               onClick={() =>
                 void action(async () => {
                   await api(basePath, "DELETE");
-                  localStorage.removeItem("value-stream-workspace");
+                  localStorage.removeItem("delivery-lens-workspace");
                   location.href = "/";
                 })
               }

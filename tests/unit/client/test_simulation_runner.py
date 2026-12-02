@@ -48,7 +48,7 @@ class TestSimulationRunner(unittest.TestCase):
         self.assertEqual(len(submitted_models), len(models))
         simulation_runner.close()
 
-    @patch.dict(os.environ, {"VALUE_STREAM_SERVICE_URL": "http://remote.example"})
+    @patch.dict(os.environ, {"DELIVERY_LENS_SIMULATOR_URL": "http://remote.example"})
     @patch(
         "value_stream.client.simulation_runner.acquire_local_service",
         side_effect=AssertionError("local service should not start"),

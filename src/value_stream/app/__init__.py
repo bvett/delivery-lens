@@ -1,1 +1,1 @@
-"""Interactive, temporary workspaces for value-stream simulation."""
+"""Interactive, temporary workspaces for delivery-lens studio."""

@@ -30,6 +30,6 @@
     },
     "sonarlint.connectedMode.project": {
         "connectionId": "bvett",
-        "projectKey": "bvett_value-stream-simulator"
+        "projectKey": "bvett_delivery-lens"
     },
 }

@@ -101,7 +101,7 @@ def create_app(
     """
     settings = settings or AppSettings.from_environment()
     configured_url = (
-        service_url if service_url is not None else os.getenv("VALUE_STREAM_SERVICE_URL")
+        service_url if service_url is not None else os.getenv("DELIVERY_LENS_SIMULATOR_URL")
     )
     if configured_url and service_database is not None:
         raise ValueError("A service database cannot configure an external service")
@@ -170,7 +170,7 @@ def create_app(
                     if opened is not None:
                         opened.close()
 
-    app = FastAPI(title="Value Stream Application", version="1.0.0", lifespan=lifespan)
+    app = FastAPI(title="DeliveryLens Studio", version="1.0.0", lifespan=lifespan)
     app.state.store, app.state.gateway, app.state.coordinator = store, gateway, None
 
     def current_store() -> WorkspaceStore:

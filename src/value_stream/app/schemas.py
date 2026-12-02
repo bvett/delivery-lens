@@ -6,7 +6,7 @@ from pydantic import ConfigDict, Field, FiniteFloat, model_validator
 from value_stream.service.schemas import WireModel, ModelInput, TaskInput, ErrorEnvelope, Status
 
 GENERATOR_VERSION = "1"
-ENGINE_VERSION = "value-stream-app-1"
+ENGINE_VERSION = "delivery-lens-studio-1"
 
 
 class AppModel(WireModel):

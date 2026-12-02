@@ -86,16 +86,16 @@ class DatabaseConfig:
         kind = DatabaseKind(kind)
         environ = os.environ if environ is None else environ
         variable = (
-            "VALUE_STREAM_APP_DATABASE"
+            "DELIVERY_LENS_STUDIO_DATABASE"
             if kind == DatabaseKind.APPLICATION
-            else "VALUE_STREAM_SERVICE_DATABASE"
+            else "DELIVERY_LENS_SIMULATOR_DATABASE"
         )
         selected = database if database is not None else environ.get(variable)
         if selected is not None:
             return cls(kind, _path(selected))
-        directory = data_dir if data_dir is not None else environ.get("VALUE_STREAM_DATA_DIR")
+        directory = data_dir if data_dir is not None else environ.get("DELIVERY_LENS_DATA_DIR")
         if directory is None:
-            directory = user_data_path("value-stream", appauthor=False)
+            directory = user_data_path("delivery-lens", appauthor=False)
         return cls(kind, _path(directory) / f"{kind.value}.sqlite3", use_bundle=True)
 
 

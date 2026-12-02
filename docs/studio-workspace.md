@@ -1,6 +1,6 @@
 # Simulation studio in VS Code
 
-Open `value-stream.code-workspace`. The `.vscode` configuration also works when
+Open `delivery-lens.code-workspace`. The `.vscode` configuration also works when
 opening the repository folder directly.
 
 ## First run
@@ -22,7 +22,7 @@ opening the repository folder directly.
 5. In **Run and Debug**, select **Studio: Debug (integrated browser)** and press
    **F5**. Vite starts on **http://127.0.0.1:5173**, the Python API starts on 8081,
    and the browser opens beside your code after the API begins listening. The API
-   starts its own local simulation service unless `VALUE_STREAM_SERVICE_URL` is set.
+   starts its own local simulation service unless `DELIVERY_LENS_SIMULATOR_URL` is set.
 
 Development uses the application factory directly, so no production asset build
 is needed. Visit port **5173** while editing; port 8081 serves the API and any
@@ -30,16 +30,16 @@ previously built production assets.
 
 ## Run, debug, and stop
 
-| Action | Entry point |
-| --- | --- |
-| Debug React/TypeScript and Python API together | **Studio: Debug (integrated browser)**, F5 |
-| Use an installed Brave browser instead (macOS) | **Studio: Debug (Brave)**, F5 |
-| Develop with Python and frontend hot reload | Task **Studio: Run (hot reload)**, then click the terminal's `http://127.0.0.1:5173/` link |
-| Build production assets | **Run Build Task** (`Cmd+Shift+B` / `Ctrl+Shift+B`) |
-| Check frontend types | Task **Studio: Typecheck** |
-| Run frontend unit tests once | Task **Studio: Unit tests** |
-| Install Chromium for browser tests | Task **Studio: Install test browser** (once) |
-| Build and run browser tests | Task **Studio: Browser tests** |
+| Action                                         | Entry point                                                                                |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| Debug React/TypeScript and Python API together | **Studio: Debug (integrated browser)**, F5                                                 |
+| Use an installed Brave browser instead (macOS) | **Studio: Debug (Brave)**, F5                                                              |
+| Develop with Python and frontend hot reload    | Task **Studio: Run (hot reload)**, then click the terminal's `http://127.0.0.1:5173/` link |
+| Build production assets                        | **Run Build Task** (`Cmd+Shift+B` / `Ctrl+Shift+B`)                                        |
+| Check frontend types                           | Task **Studio: Typecheck**                                                                 |
+| Run frontend unit tests once                   | Task **Studio: Unit tests**                                                                |
+| Install Chromium for browser tests             | Task **Studio: Install test browser** (once)                                               |
+| Build and run browser tests                    | Task **Studio: Browser tests**                                                             |
 
 Set a breakpoint in `src/value_stream/app/frontend/src/App.tsx` or
 `editors.tsx`, then trigger the corresponding UI action. Set Python breakpoints
@@ -47,7 +47,7 @@ in `src/value_stream/app/server.py` or `coordinator.py` to inspect API requests.
 The Call Stack pane lets you switch between Python and browser debug sessions.
 The managed simulation service runs in the API process and can also be debugged.
 Its simulation worker subprocesses (and any external service selected with
-`VALUE_STREAM_SERVICE_URL`) are outside these debug sessions.
+`DELIVERY_LENS_SIMULATOR_URL`) are outside these debug sessions.
 
 Frontend edits update through Vite hot reload in every development profile.
 Python auto-reload is enabled in the run task, but disabled during F5 debugging
@@ -56,15 +56,15 @@ Restarting the API preserves saved workspaces, inputs, comparisons, and complete
 results in SQLite. Data remains until explicitly deleted. By default the application
 and its owned simulation service use separate `application.sqlite3` and
 `simulation.sqlite3` files in the platform's user data directory for `value-stream`.
-Set `VALUE_STREAM_DATA_DIR` to choose another directory, or use
-`VALUE_STREAM_APP_DATABASE` and `VALUE_STREAM_SERVICE_DATABASE` for explicit files.
+Set `DELIVERY_LENS_DATA_DIR` to choose another directory, or use
+`DELIVERY_LENS_STUDIO_DATABASE` and `DELIVERY_LENS_SIMULATOR_DATABASE` for explicit files.
 The application CLI accepts `--database`, `--data-dir`, and `--service-database`;
 explicit filenames take precedence over environment values. The standalone service
 supports `python -m value_stream.service --database PATH --port 8080`. Each file
 permits one active service owner; choose separate files for independent instances.
 
 Local work that has not finished when its service stops is interrupted; committed
-outcomes remain available after restart. When `VALUE_STREAM_SERVICE_URL` or
+outcomes remain available after restart. When `DELIVERY_LENS_SIMULATOR_URL` or
 `--service-url` selects an external service, stopping the app detaches polling
 without cancelling that service's jobs. The next app startup reconnects to known
 job IDs using their saved result cursors. A changed service identity fails the
@@ -99,7 +99,7 @@ Browser tests use an isolated application on port 18081 and build fresh assets
 first. The task passes your selected Python interpreter to Playwright. The
 Playwright extension also provides test discovery and debugging: run
 **Studio: Build frontend** before using its Test Explorer, and set
-`VALUE_STREAM_TEST_PYTHON` if your environment is not the root `.venv`.
+`DELIVERY_LENS_TEST_PYTHON` if your environment is not the root `.venv`.
 
 ## Visually adjust styles and layout
 

@@ -1,17 +1,17 @@
-# Value Stream Simulator
+# DeliveryLens
 
-![Version](https://img.shields.io/pypi/v/value-stream)
-![Status](https://img.shields.io/pypi/status/value-stream)
-![Python Version](https://img.shields.io/python/required-version-toml?tomlFilePath=https%3A%2F%2Fraw.githubusercontent.com%2Fbvett%2Fvalue-stream-simulator%2Frefs%2Fheads%2Fmain%2Fpyproject.toml)
-![License](https://img.shields.io/github/license/bvett/value-stream-simulator)
+![Version](https://img.shields.io/pypi/v/delivery-lens)
+![Status](https://img.shields.io/pypi/status/delivery-lens)
+![Python Version](https://img.shields.io/python/required-version-toml?tomlFilePath=https%3A%2F%2Fraw.githubusercontent.com%2Fbvett%2Fdelivery-lens%2Frefs%2Fheads%2Fmain%2Fpyproject.toml)
+![License](https://img.shields.io/github/license/bvett/delivery-lens)
 
-![Build Status](https://github.com/bvett/value-stream-simulator/actions/workflows/ci.yml/badge.svg)
-![Coverage](https://img.shields.io/codecov/c/github/bvett/value-stream-simulator)
+![Build Status](https://github.com/bvett/delivery-lens/actions/workflows/ci.yml/badge.svg)
+![Coverage](https://img.shields.io/codecov/c/github/bvett/delivery-lens)
 
-[![Reliability Rating](https://sonarcloud.io/api/project_badges/measure?project=bvett_value-stream-simulator&metric=reliability_rating)](https://sonarcloud.io/summary/new_code?id=bvett_value-stream-simulator)
-[![Maintainability Rating](https://sonarcloud.io/api/project_badges/measure?project=bvett_value-stream-simulator&metric=sqale_rating)](https://sonarcloud.io/summary/new_code?id=bvett_value-stream-simulator)
-[![Technical Debt](https://sonarcloud.io/api/project_badges/measure?project=bvett_value-stream-simulator&metric=sqale_index)](https://sonarcloud.io/summary/new_code?id=bvett_value-stream-simulator)
-[![Duplicated Lines (%)](https://sonarcloud.io/api/project_badges/measure?project=bvett_value-stream-simulator&metric=duplicated_lines_density)](https://sonarcloud.io/summary/new_code?id=bvett_value-stream-simulator)
+[![Reliability Rating](https://sonarcloud.io/api/project_badges/measure?project=bvett_delivery-lens&metric=reliability_rating)](https://sonarcloud.io/summary/new_code?id=bvett_delivery-lens)
+[![Maintainability Rating](https://sonarcloud.io/api/project_badges/measure?project=bvett_delivery-lens&metric=sqale_rating)](https://sonarcloud.io/summary/new_code?id=bvett_delivery-lens)
+[![Technical Debt](https://sonarcloud.io/api/project_badges/measure?project=bvett_delivery-lens&metric=sqale_index)](https://sonarcloud.io/summary/new_code?id=bvett_delivery-lens-simulator)
+[![Duplicated Lines (%)](https://sonarcloud.io/api/project_badges/measure?project=bvett_delivery-lens&metric=duplicated_lines_density)](https://sonarcloud.io/summary/new_code?id=bvett_delivery-lens)
 
 Stop value leaks in your software delivery pipeline.
 
@@ -19,11 +19,11 @@ The [Iron Triangle of Software Development](https://www.ambysoft.com/essays/brok
 
 While the adoption of best practices such as automated testing and continuous delivery promises major benefits, this needs to be taken in context. For some organizations, achieving daily releases of code with 100% unit test coverage may not be largest opportunity for improvement.
 
-Value Stream Simulator is a tool that models a software delivery ecosystem then distills its effectiveness to a single metric: _loss_. Loss is the depreciation of a feature's value from the time its need is identified to the time it is delivered and used. Lower loss is indicative of greater efficiency. By comparing the outcomes of different models, informed decisions on improvements can be made.
+DeliveryLens is a tool that models a software delivery ecosystem then distills its effectiveness to a single metric: _loss_. Loss is the depreciation of a feature's value from the time its need is identified to the time it is delivered and used. Lower loss is indicative of greater efficiency. By comparing the outcomes of different models, informed decisions on improvements can be made.
 
 ## Installation
 
-Value Stream Studio is distributed as a Docker image and Python package. Use whichever method is more convenient.
+DeliveryLens Studio is distributed as a Docker image and Python package. Use whichever method is more convenient.
 
 ### Docker
 
@@ -35,7 +35,7 @@ Value Stream Studio is distributed as a Docker image and Python package. Use whi
 # docker-compose.yml
 services:
   app:
-    image: bvett/value-stream-studio:latest
+    image: bvett/delivery-lens-studio:latest
     volumes:
       - data:/data
     ports:
@@ -70,8 +70,8 @@ docker compose down
 - Linux/Mac:
 
 ```shell
-mkdir value-stream-demo
-cd value-stream-demo
+mkdir delivery-lens-demo
+cd delivery-lens-demo
 python -m venv .venv
 source .venv/bin/activate
 ```
@@ -79,16 +79,16 @@ source .venv/bin/activate
 - Windows:
 
 ```shell
-md value-stream-demo
-cd value-stream-demo
+md delivery-lens-demo
+cd delivery-lens-demo
 python -m venv .venv
 .venv\Scripts\activate
 ```
 
-3. Install the value-stream package
+3. Install the delivery-lens package
 
 ```shell
-pip install value-stream
+pip install delivery-lens
 ```
 
 4. Start the application service (press ctrl-c to exit when finished with the demo)
@@ -99,7 +99,7 @@ python -m value_stream.app
 
 ## Usage
 
-After starting the application service, open the Value Stream Simulation Studio at http://127.0.0.1:8081:
+After starting the application service, open DeliveryLens Studio at http://127.0.0.1:8081:
 ![Landing Page](./src/doc/img/readme/landing.png)
 
 ### Managing Workspaces
@@ -126,7 +126,7 @@ Comparing outcomes enables targeted improvements that result in the greatest red
 
 To perform a basic simulation:
 
-1. Use a browser to open the [Value Stream Simulation Studio](http://127.0.0.1:8081). If prompted, select _Start a New Workspace_.
+1. Use a browser to open [DeliveryLens Studio](http://127.0.0.1:8081). If prompted, select _Start a New Workspace_.
    ![Landing Page](./src/doc/img/readme/landing.png)
 2. Leave team sizes at 1, 13, 25. Leave task count at 500
 3. Scroll to the bottom of the left-side panel. Press **Preview Sweep**, then **Run 9 Scenarios**
@@ -238,7 +238,9 @@ The simulation processes the tasks through a workflow that models the software d
 
 ![Task Workflow](./src/doc/img/workflow.svg)
 
-The plot provides a breakdown of loss by workflow stage. Use the _Detail selection_ dropdown to compare individual scenarios. For example, choose the scenario representing _deployment cadence=0, team size=1_:
+The plot provides a breakdown of loss by workflow stage, sub-grouped by deployment interval. The y-value represents the average loss generated at the stage by all simulations with the given interval (displayed as the series).
+
+Use the _Detail selection_ dropdown to view individual scenarios. For example, choose the scenario representing _deployment cadence=0, team size=1_:
 
 ![Mean Stage Loss](./src/doc/img/readme/results-mean-stage-loss-d0t1.png)
 
@@ -260,8 +262,8 @@ Where [Mean Stage Loss](#mean-stage-loss) seeks to highlight areas where perhaps
 
 A _Resource_ operates on a task by moving it between stages of the task workflow. Examples include developers, QA testers (both manual and automated), and deployment. Resource utilization can be optimized by examining the percentage of time a resource spends in the following states:
 
-- **Successful Work** : Resource is operating on a task.
-- **Failed Work** : Effort was spent on a task with an unsuccessful outcome - such as a failed deployment or failed QA test.
+- **Productive** : Resource operating successfully on a task.
+- **Unproductivek** : Effort was spent on a task with an unsuccessful outcome - such as a failed deployment or failed QA test.
 - **Idle** : Resource is waiting for a task to operate on.
 - **Interrupted** : Resource had to pause work-in-progress in order to address an unplanned task. Example includes a developer who receives a support escalation.
 
@@ -277,13 +279,11 @@ This comparison also shows how, in the 1-developer scenario, the QA testing stag
 
 #### Resource Backlog
 
-Resource backlog counts waiting **resource requests** over time, and will generally mirror the results presented in [Mean Stage Loss](#mean-stage-loss):
+Resource backlog shows the amount of time (as a percentage of total simulation time) that tasks are waiting for a development, qa, or deployment resource to become available. It complements the [Mean Stage Loss](#mean-stage-loss) by providing a view on whether any resource pools need to be adjusted, whereas Mean Stage Loss provides a perspective on what is happening within each pool.
 
 ![Resource Backlog](./src/doc/img/readme/results-resource-backlog.png)
 
 [Open this example](http://127.0.0.1:8081/?workspace=9e9c2f69-a5fd-5849-9f63-0469d1a5d465&run=4d84ad6d-7702-51c4-ab3a-514d9da20832&scenario=4d84ad6d-7702-51c4-ab3a-514d9da20832%2Fa193bc90-db6a-52e0-8bc7-2c1e8e0a2157&tab=resource-backlog)
-
-Note that the Y-Axis scale is logarithmic, to help represent both the numerically larger backlogs that occur waiting for development resources, versus the queues that form waiting for QA or deployment resources.
 
 #### Interactive Mode
 
@@ -322,8 +322,6 @@ This project is very much a work-in-progress and contains features that are inco
 - Introduce task dependencies/bundles. Simulates tightly-coupled architectures, where a failure in one component necessitates delay or rollback of otherwise healthy features.
 
 ### Roadmap
-
-- Add persistence layer
 
 - Utilize machine-learning for optimization.
 

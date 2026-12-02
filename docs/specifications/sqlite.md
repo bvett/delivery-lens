@@ -34,7 +34,7 @@
 
 ## Intended use and future scope
 
-Version 1 enables users of the Value Stream Simulator to easily access simulation results referenced in documentation.
+Version 1 enables users of DeliveryLens to easily access simulation results referenced in documentation.
 
 Keep storage extensible so other database implementations can be integrated in the future. Minimize persistence-layer changes as data classes evolve, while maximizing backward compatibility with existing databases.
 

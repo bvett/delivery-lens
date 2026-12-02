@@ -157,8 +157,8 @@ class TestStorageLimits(unittest.TestCase):
         with patch.dict(
             "os.environ",
             {
-                "VALUE_STREAM_APP_MAX_MODELS": "12",
-                "VALUE_STREAM_APP_POLL_SECONDS": "0.02",
+                "DELIVERY_LENS_STUDIO_MAX_MODELS": "12",
+                "DELIVERY_LENS_STUDIO_POLL_SECONDS": "0.02",
             },
         ):
             settings = AppSettings.from_environment()

@@ -98,7 +98,7 @@ def verify(wheel: Path) -> dict[str, object]:
     Returns:
         Real workspace/run identifiers and stable export hash across cold lifespans.
     """
-    with tempfile.TemporaryDirectory(prefix="value-stream-installed-") as temporary:
+    with tempfile.TemporaryDirectory(prefix="delivery-lens-installed-") as temporary:
         root = Path(temporary).resolve()
         site = root / "installed"
         environment = dict(
@@ -108,9 +108,9 @@ def verify(wheel: Path) -> dict[str, object]:
             MPLCONFIGDIR=str(root / "mpl"),
         )
         for name in (
-            "VALUE_STREAM_APP_DATABASE",
-            "VALUE_STREAM_SERVICE_DATABASE",
-            "VALUE_STREAM_SERVICE_URL",
+            "DELIVERY_LENS_STUDIO_DATABASE",
+            "DELIVERY_LENS_SIMULATOR_DATABASE",
+            "DELIVERY_LENS_SIMULATOR_URL",
         ):
             environment.pop(name, None)
         subprocess.run(
@@ -121,7 +121,7 @@ def verify(wheel: Path) -> dict[str, object]:
             capture_output=True,
             text=True,
         )
-        environment.update(PYTHONPATH=str(site), VALUE_STREAM_DATA_DIR=str(root / "data"))
+        environment.update(PYTHONPATH=str(site), DELIVERY_LENS_DATA_DIR=str(root / "data"))
         with read_only(site):
             before = fingerprint(site)
             for module in ("value_stream.app", "value_stream.service"):
@@ -144,7 +144,7 @@ def verify(wheel: Path) -> dict[str, object]:
                 text=True,
             )
             service_data = root / "service-data"
-            environment["VALUE_STREAM_DATA_DIR"] = str(service_data)
+            environment["DELIVERY_LENS_DATA_DIR"] = str(service_data)
             subprocess.run(
                 [sys.executable, "-c", SERVICE, str(service_data)],
                 cwd=root,

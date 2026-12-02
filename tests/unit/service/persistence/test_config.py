@@ -19,9 +19,9 @@ class TestDatabaseConfig(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             environment = {
-                "VALUE_STREAM_APP_DATABASE": str(root / "environment-app.sqlite3"),
-                "VALUE_STREAM_SERVICE_DATABASE": str(root / "environment-job.sqlite3"),
-                "VALUE_STREAM_DATA_DIR": str(root / "environment-data"),
+                "DELIVERY_LENS_STUDIO_DATABASE": str(root / "environment-app.sqlite3"),
+                "DELIVERY_LENS_SIMULATOR_DATABASE": str(root / "environment-job.sqlite3"),
+                "DELIVERY_LENS_DATA_DIR": str(root / "environment-data"),
             }
             app = DatabaseConfig.resolve(
                 "application", database=root / "explicit.sqlite3", environ=environment
@@ -31,7 +31,7 @@ class TestDatabaseConfig(unittest.TestCase):
             self.assertFalse(app.use_bundle)
             self.assertEqual(service.path.name, "environment-job.sqlite3")
             self.assertFalse(service.use_bundle)
-            environment.pop("VALUE_STREAM_APP_DATABASE")
+            environment.pop("DELIVERY_LENS_STUDIO_DATABASE")
             app = DatabaseConfig.resolve(
                 "application", data_dir=root / "explicit-data", environ=environment
             )
@@ -48,10 +48,10 @@ class TestDatabaseConfig(unittest.TestCase):
                 "value_stream.service.persistence.config.user_data_path", return_value=root
             ) as lookup:
                 config = DatabaseConfig.resolve("application", environ={})
-                lookup.assert_called_once_with("value-stream", appauthor=False)
+                lookup.assert_called_once_with("delivery-lens", appauthor=False)
             self.assertEqual(config.filename, "application.sqlite3")
             self.assertFalse(root.exists())
-            with patch.dict(os.environ, {"VALUE_STREAM_DATA_DIR": str(root)}, clear=True):
+            with patch.dict(os.environ, {"DELIVERY_LENS_DATA_DIR": str(root)}, clear=True):
                 self.assertEqual(
                     DatabaseConfig.resolve("simulation").filename, "simulation.sqlite3"
                 )

@@ -72,14 +72,14 @@ def terminal(base: str, path: str, field: str) -> dict[str, Any]:
 
 def verify(application_image: str, service_image: str) -> dict[str, str]:
     """Validate persistence after real container replacement and clean up owned resources."""
-    token = "value-stream-check-" + uuid4().hex[:12]
+    token = "delivery-lens-check-" + uuid4().hex[:12]
     names: list[str] = []
     volumes: list[str] = []
     report: dict[str, str] = {}
     try:
         for kind, image, port in (
-            ("application", application_image, 8081),
-            ("simulation", service_image, 8080),
+            ("studio", application_image, 8081),
+            ("simulator", service_image, 8080),
         ):
             volume = token + "-" + kind
             docker("volume", "create", volume)
@@ -88,7 +88,7 @@ def verify(application_image: str, service_image: str) -> dict[str, str]:
             names.append(name)
             base = start(image, name, volume, port)
             body: dict[str, Any] = {}
-            if kind == "application":
+            if kind == "studio":
                 workspace = request(base, "/api/v1/workspaces", {})
                 owner = workspace["id"]
                 path = "/api/v1/workspaces/" + owner
@@ -155,7 +155,7 @@ def verify(application_image: str, service_image: str) -> dict[str, str]:
             name = volume + "-second"
             names.append(name)
             base = start(image, name, volume, port)
-            if kind == "application":
+            if kind == "studio":
                 after = request(base, saved_path)
             else:
                 after = json.dumps(request(base, saved_path), sort_keys=True).encode()

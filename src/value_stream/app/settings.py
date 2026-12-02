@@ -40,7 +40,7 @@ class AppSettings:
         defaults = cls()
         values = {}
         for f in fields(cls):
-            key = "VALUE_STREAM_APP_" + f.name.upper()
+            key = "DELIVERY_LENS_STUDIO_" + f.name.upper()
             if key in os.environ:
                 values[f.name] = type(getattr(defaults, f.name))(os.environ[key])
         return cls(**values)

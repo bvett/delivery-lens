@@ -206,7 +206,7 @@
             "options": {
                 "cwd": "${workspaceFolder}/src/value_stream/app/frontend",
                 "env": {
-                    "VALUE_STREAM_TEST_PYTHON": "${command:python.interpreterPath}"
+                    "DELIVERY_LENS_TEST_PYTHON": "${command:python.interpreterPath}"
                 }
             },
             "problemMatcher": [],

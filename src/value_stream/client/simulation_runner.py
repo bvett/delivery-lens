@@ -27,7 +27,7 @@ class SimulationRunner:
             service_url (str | None): Service url.
         """
 
-        configured_url = service_url or os.environ.get("VALUE_STREAM_SERVICE_URL") or None
+        configured_url = service_url or os.environ.get("DELIVERY_LENS_SIMULATOR_URL") or None
         self._local_finalizer = None
         if configured_url is None:
             configured_url = acquire_local_service()

@@ -111,18 +111,18 @@ for (const example of manifest.examples)
         .toBeNull();
     }
   });
-const restartPort = process.env.VALUE_STREAM_RESTART_TEST_PORT || "18082";
+const restartPort = process.env.DELIVERY_LENS_RESTART_TEST_PORT || "18082";
 const base = `http://127.0.0.1:${restartPort}`;
 async function start(directory: string): Promise<ChildProcess> {
   const env: NodeJS.ProcessEnv = {
     ...process.env,
-    VALUE_STREAM_DATA_DIR: directory,
-    VALUE_STREAM_SERVICE_URL: "http://127.0.0.1:1",
+    DELIVERY_LENS_DATA_DIR: directory,
+    DELIVERY_LENS_SIMULATOR_URL: "http://127.0.0.1:1",
   };
-  delete env.VALUE_STREAM_APP_DATABASE;
-  delete env.VALUE_STREAM_SERVICE_DATABASE;
+  delete env.DELIVERY_LENS_STUDIO_DATABASE;
+  delete env.DELIVERY_LENS_SIMULATOR_DATABASE;
   const python =
-    process.env.VALUE_STREAM_TEST_PYTHON ||
+    process.env.DELIVERY_LENS_TEST_PYTHON ||
     join(
       root,
       ".venv",
@@ -170,7 +170,7 @@ test("exact links survive a real restart, historical context, and deletion", asy
   request,
 }) => {
   test.setTimeout(240000);
-  const directory = mkdtempSync(join(tmpdir(), "value-stream-restart-"));
+  const directory = mkdtempSync(join(tmpdir(), "delivery-lens-restart-"));
   let server: ChildProcess | undefined;
   try {
     server = await start(directory);

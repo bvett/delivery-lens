@@ -158,7 +158,7 @@ def archives(wheel: Path, sdist: Path) -> dict[str, Any]:
         Verified release and inventory information suitable for CI evidence.
     """
     report: dict[str, Any] = {}
-    with tempfile.TemporaryDirectory(prefix="value-stream-distribution-") as temporary:
+    with tempfile.TemporaryDirectory(prefix="delivery-lens-distribution-") as temporary:
         for kind, path in (("wheel", wheel), ("sdist", sdist)):
             destination = Path(temporary) / kind
             destination.mkdir()
