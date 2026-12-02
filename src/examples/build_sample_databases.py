@@ -30,7 +30,9 @@ from value_stream.service.persistence.config import DatabaseConfig
 from value_stream.service.persistence.job_store import SqliteJobStore
 from value_stream.service.schemas import JobRequest, ResultData, Status
 
-NAMESPACE = uuid5(NAMESPACE_URL, "https://github.com/bvett/delivery-lens/samples/readme-v1")
+NAMESPACE = uuid5(
+    NAMESPACE_URL, "https://github.com/bvett/value-stream-simulator/samples/readme-v1"
+)
 STAMP = 1_793_145_600.0
 
 
