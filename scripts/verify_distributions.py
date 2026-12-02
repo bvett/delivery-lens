@@ -21,7 +21,9 @@ from value_stream.service.persistence.job_store import job_payloads, job_schema
 
 BUNDLE = "value_stream/service/persistence/samples/"
 FILES = ("application.sqlite3", "simulation.sqlite3", "manifest.json")
-NAMESPACE = uuid5(NAMESPACE_URL, "https://github.com/bvett/delivery-lens/samples/readme-v1")
+NAMESPACE = uuid5(
+    NAMESPACE_URL, "https://github.com/bvett/value-stream-simulator/samples/readme-v1"
+)
 
 
 def bundle(directory: Path) -> dict[str, Any]:

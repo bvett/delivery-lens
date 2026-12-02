@@ -88,7 +88,7 @@ def verify(application_image: str, service_image: str) -> dict[str, str]:
             names.append(name)
             base = start(image, name, volume, port)
             body: dict[str, Any] = {}
-            if kind == "application":
+            if kind == "studio":
                 workspace = request(base, "/api/v1/workspaces", {})
                 owner = workspace["id"]
                 path = "/api/v1/workspaces/" + owner
@@ -155,7 +155,7 @@ def verify(application_image: str, service_image: str) -> dict[str, str]:
             name = volume + "-second"
             names.append(name)
             base = start(image, name, volume, port)
-            if kind == "application":
+            if kind == "studio":
                 after = request(base, saved_path)
             else:
                 after = json.dumps(request(base, saved_path), sort_keys=True).encode()
