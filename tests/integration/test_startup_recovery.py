@@ -375,7 +375,7 @@ with patch.object(concurrent.futures, 'ThreadPoolExecutor', side_effect=Assertio
     assert create_app().openapi()['openapi'] == '3.1.0'
     assert service().openapi()['openapi'] == '3.1.0'
 """
-        environment = dict(os.environ, VALUE_STREAM_DATA_DIR=str(self.root / "untouched"))
+        environment = dict(os.environ, DELIVERY_LENS_DATA_DIR=str(self.root / "untouched"))
         process = subprocess.run(
             [sys.executable, "-c", script],
             env=environment,
@@ -605,7 +605,10 @@ with patch.object(concurrent.futures, 'ThreadPoolExecutor', side_effect=Assertio
         service_store = InMemoryJobStore(ServiceSettings())
         with patch.dict(
             os.environ,
-            {"VALUE_STREAM_APP_DATABASE": ":memory:", "VALUE_STREAM_SERVICE_DATABASE": ":memory:"},
+            {
+                "DELIVERY_LENS_STUDIO_DATABASE": ":memory:",
+                "DELIVERY_LENS_SIMULATOR_DATABASE": ":memory:",
+            },
         ):
             with TestClient(create_app(store=app_store, gateway=StoreGateway())) as client:
                 self.assertEqual(client.post("/api/v1/workspaces").status_code, 201)

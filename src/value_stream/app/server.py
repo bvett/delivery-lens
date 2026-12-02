@@ -101,7 +101,7 @@ def create_app(
     """
     settings = settings or AppSettings.from_environment()
     configured_url = (
-        service_url if service_url is not None else os.getenv("VALUE_STREAM_SERVICE_URL")
+        service_url if service_url is not None else os.getenv("DELIVERY_LENS_SIMULATOR_URL")
     )
     if configured_url and service_database is not None:
         raise ValueError("A service database cannot configure an external service")

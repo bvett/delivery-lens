@@ -1,5 +1,5 @@
 FROM python:3.11-slim
-ENV VALUE_STREAM_DATA_DIR=/data
+ENV DELIVERY_LENS_DATA_DIR=/data
 VOLUME ["/data"]
 
 WORKDIR /app

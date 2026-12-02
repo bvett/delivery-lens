@@ -111,18 +111,18 @@ for (const example of manifest.examples)
         .toBeNull();
     }
   });
-const restartPort = process.env.VALUE_STREAM_RESTART_TEST_PORT || "18082";
+const restartPort = process.env.DELIVERY_LENS_RESTART_TEST_PORT || "18082";
 const base = `http://127.0.0.1:${restartPort}`;
 async function start(directory: string): Promise<ChildProcess> {
   const env: NodeJS.ProcessEnv = {
     ...process.env,
-    VALUE_STREAM_DATA_DIR: directory,
-    VALUE_STREAM_SERVICE_URL: "http://127.0.0.1:1",
+    DELIVERY_LENS_DATA_DIR: directory,
+    DELIVERY_LENS_SIMULATOR_URL: "http://127.0.0.1:1",
   };
-  delete env.VALUE_STREAM_APP_DATABASE;
-  delete env.VALUE_STREAM_SERVICE_DATABASE;
+  delete env.DELIVERY_LENS_STUDIO_DATABASE;
+  delete env.DELIVERY_LENS_SIMULATOR_DATABASE;
   const python =
-    process.env.VALUE_STREAM_TEST_PYTHON ||
+    process.env.DELIVERY_LENS_TEST_PYTHON ||
     join(
       root,
       ".venv",

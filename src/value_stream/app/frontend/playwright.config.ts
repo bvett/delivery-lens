@@ -7,7 +7,7 @@ if (process.platform == "win32") {
   pyexe = path.join(root, ".venv", "Scripts", "python.exe");
 }
 
-const port = Number(process.env.VALUE_STREAM_TEST_PORT || 18081);
+const port = Number(process.env.DELIVERY_LENS_TEST_PORT || 18081);
 
 export default defineConfig({
   testDir: "./e2e",
@@ -19,7 +19,7 @@ export default defineConfig({
     trace: "retain-on-failure",
   },
   webServer: {
-    command: `${process.env.VALUE_STREAM_TEST_PYTHON || pyexe} ${path.join(root, "tests", "browser_server.py")} --port ${port}`,
+    command: `${process.env.DELIVERY_LENS_TEST_PYTHON || pyexe} ${path.join(root, "tests", "browser_server.py")} --port ${port}`,
     cwd: root,
     url: `http://127.0.0.1:${port}/ready`,
     reuseExistingServer: false,

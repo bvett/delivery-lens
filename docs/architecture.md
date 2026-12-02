@@ -4,7 +4,7 @@ These diagrams describe the current implementation in `src/value_stream/`. The
 **application** (`app/`) serves the studio UI and owns workspaces and comparisons.
 The **simulation service** (`service/`) accepts bounded jobs and runs each model
 in a worker subprocess. The application can start a loopback service in its own
-process, or connect to an external one with `VALUE_STREAM_SERVICE_URL`. In both
+process, or connect to an external one with `DELIVERY_LENS_SIMULATOR_URL`. In both
 cases, the boundary between them is HTTP. Each service owns a separate SQLite
 database. The application retains saved work until explicit deletion; simulation
 jobs have a separate terminal-job TTL. See [persistence and operation](persistence.md)

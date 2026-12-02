@@ -134,7 +134,7 @@ npm run test:e2e
 ```
 
 Playwright starts an isolated production application on port 18081. Set
-`VALUE_STREAM_TEST_PYTHON` to an absolute Python executable if not using the root
+`DELIVERY_LENS_TEST_PYTHON` to an absolute Python executable if not using the root
 `.venv`.
 
 ## Deployment / Execution
@@ -149,7 +149,7 @@ Open **http://127.0.0.1:8081**. The command starts and owns a local loopback sim
 
 Use `--host`, `--port`, or `--service-url` to override startup settings.
 
-The service URL takes precedence over `VALUE_STREAM_SERVICE_URL`; absent both, startup uses the managed local service. An external service must support the optional `model_seeds` and `submission_id` request fields. Stopping the application cancels its jobs and releases its owned local service, without shutting down an external service. `/health` reports app liveness; `/ready` checks service compatibility.
+The service URL takes precedence over `DELIVERY_LENS_SIMULATOR_URL`; absent both, startup uses the managed local service. An external service must support the optional `model_seeds` and `submission_id` request fields. Stopping the application cancels its jobs and releases its owned local service, without shutting down an external service. `/health` reports app liveness; `/ready` checks service compatibility.
 
 Frontend development can use `npm run dev --prefix src/value_stream/app/frontend` with the Python server on 8081. Its dev server proxies application API requests.
 
@@ -171,7 +171,7 @@ the studio application, simulation service, and simulation engine.
 
 ## API Service
 
-`SimulationRunner` sends one batch of models to an HTTP job service. If `VALUE_STREAM_SERVICE_URL` is unset, it starts a loopback service automatically and stops it when the runner closes. Use the runner as a context manager when embedding it in a script:
+`SimulationRunner` sends one batch of models to an HTTP job service. If `DELIVERY_LENS_SIMULATOR_URL` is unset, it starts a loopback service automatically and stops it when the runner closes. Use the runner as a context manager when embedding it in a script:
 
 ```python
 with SimulationRunner() as runner:
@@ -184,12 +184,12 @@ To use a separately running service, start it with:
 python -m uvicorn value_stream.service.app:app --host 127.0.0.1 --port 8080 --workers 1
 ```
 
-Then set `VALUE_STREAM_SERVICE_URL=http://127.0.0.1:8080` or pass that URL to `SimulationRunner(service_url=...)`. The service provides `GET /health` and an OpenAPI 3.1 contract at `GET /openapi.json`. Clients in any language can submit JSON to `POST /v1/simulation-jobs`, poll `GET /v1/simulation-jobs/{job_id}` and `GET /v1/simulation-jobs/{job_id}/outcomes?after=0`, and request cancellation with `DELETE /v1/simulation-jobs/{job_id}`.
+Then set `DELIVERY_LENS_SIMULATOR_URL=http://127.0.0.1:8080` or pass that URL to `SimulationRunner(service_url=...)`. The service provides `GET /health` and an OpenAPI 3.1 contract at `GET /openapi.json`. Clients in any language can submit JSON to `POST /v1/simulation-jobs`, poll `GET /v1/simulation-jobs/{job_id}` and `GET /v1/simulation-jobs/{job_id}/outcomes?after=0`, and request cancellation with `DELETE /v1/simulation-jobs/{job_id}`.
 
 Outcomes carry a zero-based model index; the Python runner returns successful results in submission order. If a model fails, the others continue, and `BatchSimulationError` carries both the successful indexed results and the model-indexed errors.
 
-The demonstration service retains completed jobs in memory for one hour by default; jobs do not survive a restart. Limits are configurable through `VALUE_STREAM_` settings such as `VALUE_STREAM_MAX_TASKS`,
-`VALUE_STREAM_MAX_MODELS`, `VALUE_STREAM_MAX_MODEL_WORKERS`, and `VALUE_STREAM_MAX_MODEL_SECONDS`.
+The demonstration service retains completed jobs in memory for one hour by default; jobs do not survive a restart. Limits are configurable through `DELIVERY_LENS_` settings such as `DELIVERY_LENS_MAX_TASKS`,
+`DELIVERY_LENS_MAX_MODELS`, `DELIVERY_LENS_MAX_MODEL_WORKERS`, and `DELIVERY_LENS_MAX_MODEL_SECONDS`.
 
 See`src/value_stream/service/settings.py` for the full list and defaults. Run one HTTP server worker while using the in-memory job store.
 
@@ -215,7 +215,7 @@ See`src/value_stream/service/settings.py` for the full list and defaults. Run on
 - Per-model errors preserve successful plots and exports.
 - Connection loss preserves results and offers resume after bounded automatic retries.
 
-App limits use `VALUE_STREAM_APP_` environment variables from `src/value_stream/app/settings.py`.
+App limits use `DELIVERY_LENS_STUDIO_` environment variables from `src/value_stream/app/settings.py`.
 
 - Defaults include:
   - 1,000 tasks
@@ -229,7 +229,7 @@ App limits use `VALUE_STREAM_APP_` environment variables from `src/value_stream/
   - 16 MiB stored inputs
   - 256 MiB retained result payloads
 
-- Execution limits remain enforced by the service (`VALUE_STREAM_` settings). Payload limits do not represent exact Python memory consumption.
+- Execution limits remain enforced by the service (`DELIVERY_LENS_` settings). Payload limits do not represent exact Python memory consumption.
 
 - Protected comparisons are never silently evicted; capacity errors explain when to delete or unpin history.
 
