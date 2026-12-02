@@ -63,7 +63,7 @@ python -m value_stream.app
 
 ### Visual Studio Code
 
-Open `value-stream.code-workspace` and follow the [studio workspace guide](docs/studio-workspace.md) for setup, F5 debugging in an editor browser, hot reload, test tasks, and visual CSS editing.
+Open `delivery-lens.code-workspace` and follow the [studio workspace guide](docs/studio-workspace.md) for setup, F5 debugging in an editor browser, hot reload, test tasks, and visual CSS editing.
 
 ## Conventions
 

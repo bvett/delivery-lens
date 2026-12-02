@@ -1,6 +1,6 @@
 # Simulation studio in VS Code
 
-Open `value-stream.code-workspace`. The `.vscode` configuration also works when
+Open `delivery-lens.code-workspace`. The `.vscode` configuration also works when
 opening the repository folder directly.
 
 ## First run
