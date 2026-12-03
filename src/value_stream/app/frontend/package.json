@@ -35,5 +35,10 @@
   },
   "engines": {
     "node": "^22.12.0 || >=24.0.0"
+  },
+  "allowScripts": {
+    "es5-ext@0.10.64": true,
+    "esbuild@0.25.12": true,
+    "fsevents@2.3.3": true
   }
 }
