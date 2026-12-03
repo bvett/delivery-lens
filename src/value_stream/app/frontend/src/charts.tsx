@@ -439,7 +439,7 @@ export function Charts({
             const avg =
               time_deltas.reduce((sum, current, index) => {
                 return backlog.waiting[index] > 0 ? sum + current : sum;
-              }) / backlog.time[backlog.time.length - 1];
+              }, 0) / backlog.time[backlog.time.length - 1];
 
             // store the average for the backlog
             backlog_averages.push(avg);
