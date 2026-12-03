@@ -8,10 +8,10 @@
 ![Build Status](https://github.com/bvett/delivery-lens/actions/workflows/ci.yml/badge.svg)
 ![Coverage](https://img.shields.io/codecov/c/github/bvett/delivery-lens)
 
-[![Reliability Rating](https://sonarcloud.io/api/project_badges/measure?project=bvett_delivery-lens&metric=reliability_rating)](https://sonarcloud.io/summary/new_code?id=bvett_delivery-lens)
-[![Maintainability Rating](https://sonarcloud.io/api/project_badges/measure?project=bvett_delivery-lens&metric=sqale_rating)](https://sonarcloud.io/summary/new_code?id=bvett_delivery-lens)
-[![Technical Debt](https://sonarcloud.io/api/project_badges/measure?project=bvett_delivery-lens&metric=sqale_index)](https://sonarcloud.io/summary/new_code?id=bvett_delivery-lens-simulator)
-[![Duplicated Lines (%)](https://sonarcloud.io/api/project_badges/measure?project=bvett_delivery-lens&metric=duplicated_lines_density)](https://sonarcloud.io/summary/new_code?id=bvett_delivery-lens)
+[![Reliability Rating](https://sonarcloud.io/api/project_badges/measure?project=bvett_delivery-lens&metric=reliability_rating&token=38ddbb855c7cd4bc2f7fd726946fa3e0710a504d)](https://sonarcloud.io/summary/new_code?id=bvett_delivery-lens)
+[![Maintainability issues](https://sonarcloud.io/api/project_badges/measure?project=bvett_delivery-lens&metric=software_quality_maintainability_issues&token=38ddbb855c7cd4bc2f7fd726946fa3e0710a504d)](https://sonarcloud.io/summary/new_code?id=bvett_delivery-lens)
+[![Technical Debt](https://sonarcloud.io/api/project_badges/measure?project=bvett_delivery-lens&metric=sqale_index&token=38ddbb855c7cd4bc2f7fd726946fa3e0710a504d)](https://sonarcloud.io/summary/new_code?id=bvett_delivery-lens)
+[![Duplicated Lines (%)](https://sonarcloud.io/api/project_badges/measure?project=bvett_delivery-lens&metric=duplicated_lines_density&token=38ddbb855c7cd4bc2f7fd726946fa3e0710a504d)](https://sonarcloud.io/summary/new_code?id=bvett_delivery-lens)
 
 Stop value leaks in your software delivery pipeline.
 
