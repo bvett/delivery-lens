@@ -35,6 +35,8 @@ dependencies = [
     "tqdm>=4.66.0",
     "pydantic>=2",
     "fastapi>=0.99",
+    # FastAPI 0.165.1 still passes positional arguments to the OpenTelemetry logger.
+    "opentelemetry-api<1.46",
     "uvicorn",
     "httpx",
     "httpx2>=2.13.0",
