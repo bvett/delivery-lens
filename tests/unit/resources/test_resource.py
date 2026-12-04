@@ -55,6 +55,36 @@ class TestResource(unittest.TestCase):
         self.assertEqual(len(self.target.items), 0)
         self.assertEqual(len(self.target_for_failures.items), 1)
 
+    def test_waiting_work_claims_resource_before_same_time_arrival(self):
+        resource = SuccessQAResource()
+        waiting = Task(initial_value=1.0, story_points=2.0)
+        arriving = Task(initial_value=1.0, story_points=1.0)
+
+        def start(task):
+            return self.env.process(
+                resource.operate(
+                    env=self.env,
+                    tasks=[task],
+                    task_router=self.task_router,
+                    policy=self.policy,
+                    tracker=self.tracker,
+                    workflow_state=SDLCWorkflow.WorkflowState.DEVELOPMENT,
+                )
+            )
+
+        first = start(self.task)
+        start(waiting)
+
+        def submit_after_first():
+            yield first
+            yield start(arriving)
+
+        self.env.process(submit_after_first())
+        self.env.run()
+
+        self.assertEqual(self.target.items, [self.task, waiting, arriving])
+        self.assertEqual(self.env.now, 4.0)
+
     def test_resource_id(self):
         resource_1 = SuccessQAResource()
         self.assertIsNotNone(resource_1.resource_id)

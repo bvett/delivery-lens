@@ -76,9 +76,8 @@ class Resource(ABC, BaseModel):
             if policy.task_priority(tasks, self._process.tasks) == -1:
                 self._process.interrupt()
             else:
-                # if what's in progress is of higher priority, queue up current work
-                # yield self._process ....
-                yield env.process(self._pause(env))
+                # Check availability and claim the resource in the same SimPy callback.
+                yield from self._pause(env)
 
         while True:
             status = EventStatus.SUCCESS
@@ -88,10 +87,10 @@ class Resource(ABC, BaseModel):
             try:
 
                 tracker.start_work(workflow_state, env.now - self._idle_t)
-                yield self._process
+                result = yield self._process
 
-                if self._process.value is not None:
-                    status = self._process.value["result"]
+                if result is not None:
+                    status = result["result"]
 
             except Interrupt:
 
@@ -103,7 +102,7 @@ class Resource(ABC, BaseModel):
 
                 tracker.complete_work(workflow_state, status, elapsed_t=env.now - start_t)
 
-                yield env.process(self._pause(env))
+                yield from self._pause(env)
 
                 tracker.interruption(workflow_state, elapsed_t=env.now - interruption_start_t)
 
