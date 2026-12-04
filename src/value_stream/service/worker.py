@@ -4,6 +4,7 @@ import hashlib
 import json
 import random
 import sys
+import traceback
 from typing import Any
 
 from pydantic import BaseModel, Field
@@ -65,6 +66,7 @@ def main() -> None:
         payload = json.load(sys.stdin)
         output = run(payload)
     except Exception as exc:  # model failures must be reported without stopping the batch
+        traceback.print_exc()
         try:
             index = WorkerIndex.model_validate(payload).model_index
         except Exception:

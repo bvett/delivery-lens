@@ -83,6 +83,25 @@ class TestScheduler(unittest.TestCase):
                 payload = json.loads(process.communicate.call_args.kwargs["input"])
                 self.assertEqual(payload["request"]["model_seeds"], [12])
 
+    def test_model_failure_logs_worker_traceback(self) -> None:
+        job = self.store.create(1)
+        outcome = {"error": {"model_index": 0, "code": "MODEL_FAILED", "message": "bad"}}
+        traceback = 'Traceback (most recent call last):\n  File "events.py", line 156\n'
+        process = MagicMock()
+        process.communicate.return_value = (json.dumps(outcome).encode(), traceback.encode())
+        process.returncode = 0
+        process.poll.return_value = 0
+        with (
+            patch("value_stream.service.scheduler.subprocess.Popen", return_value=process),
+            self.assertLogs("value_stream.service.scheduler", "ERROR") as logs,
+        ):
+            self.scheduler._run_model(job, request(), 0)
+        self.assertIn(f"Simulation job {job} model 0 failed (MODEL_FAILED)", logs.output[0])
+        self.assertIn(traceback.rstrip(), logs.output[0])
+        error = self.store.page(job, 0).outcomes[0].error
+        assert error is not None
+        self.assertEqual(error.message, "bad")
+
     def test_timeout_oversize_launch_failure_and_stop_escalation(self) -> None:
         job = self.store.create(1)
         process = MagicMock()

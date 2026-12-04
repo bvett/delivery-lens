@@ -145,10 +145,20 @@ class TestContractAlignment(unittest.TestCase):
 
     def test_worker_reports_indexed_validation_error(self):
         output = io.StringIO()
+        stderr = io.StringIO()
         payload = {"model_index": 7, "request": {"tasks": [], "models": []}}
-        with patch("sys.stdin", io.StringIO(json.dumps(payload))), patch("sys.stdout", output):
+        with (
+            patch("sys.stdin", io.StringIO(json.dumps(payload))),
+            patch("sys.stdout", output),
+            patch("sys.stderr", stderr),
+        ):
             main()
-        self.assertEqual(json.loads(output.getvalue())["error"]["model_index"], 7)
+        error = json.loads(output.getvalue())["error"]
+        self.assertEqual(error["model_index"], 7)
+        self.assertEqual(error["code"], "MODEL_FAILED")
+        self.assertNotIn("Traceback", error["message"])
+        self.assertIn("Traceback (most recent call last):", stderr.getvalue())
+        self.assertIn("WorkerPayload.model_validate(payload)", stderr.getvalue())
 
     def test_seed_is_stable(self):
         self.assertEqual(derive_seed(123, 0), derive_seed(123, 0))

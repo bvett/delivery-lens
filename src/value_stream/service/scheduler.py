@@ -1,6 +1,7 @@
 """Bounded model subprocesses for responsive HTTP job handling."""
 
 import json
+import logging
 import subprocess
 import sys
 import threading
@@ -11,6 +12,8 @@ from uuid import UUID
 from .job_store import JobNotFound, JobStorage
 from .schemas import JobRequest, ModelError, ResultData
 from .settings import ServiceSettings
+
+logger = logging.getLogger(__name__)
 
 
 class ModelScheduler:
@@ -127,6 +130,7 @@ class ModelScheduler:
         result = None
         error = None
         process = None
+        stderr = b""
         try:
             process = subprocess.Popen(
                 [sys.executable, "-m", "value_stream.service.worker"],
@@ -174,6 +178,14 @@ class ModelScheduler:
             error = ModelError(model_index=index, code="WORKER_FAILED", message=str(exc))
             self._stop_process(process)
         finally:
+            if error is not None and stderr:
+                logger.error(
+                    "Simulation job %s model %d failed (%s)\n%s",
+                    job_id,
+                    index,
+                    error.code,
+                    stderr.decode("utf-8", errors="replace").rstrip(),
+                )
             with self._lock:
                 self._processes.pop((job_id, index), None)
             if process is not None and process.poll() is None:

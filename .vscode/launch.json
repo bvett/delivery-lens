@@ -14,11 +14,12 @@
                 "127.0.0.1",
                 "--port",
                 "8081",
-                "--no-use-colors"
+                "--log-config",
+                "${workspaceFolder}/.vscode/studio-debug-logging.json"
             ],
             "cwd": "${workspaceFolder}",
             "console": "integratedTerminal",
-            "justMyCode": true,
+            "justMyCode": false,
             "subProcess": true,
             "env": {
                 "PYTHONUNBUFFERED": "1"
