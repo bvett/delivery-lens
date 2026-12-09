@@ -327,7 +327,8 @@ def create_app(
         record = current_store().run(workspace_id, run_id)
         result = current_store().result(record, scenario_id)
         scenario = next(o.scenario for o in record.status.outcomes if o.scenario.id == scenario_id)
-        metrics = plot_data(result, sum(t.initial_value for t in record.task_set.tasks))
+        metrics = plot_data(result, record.task_set.tasks)
+
         insights = [
             o
             for o in observations(metrics, scenario.settings)

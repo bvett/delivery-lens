@@ -19,6 +19,7 @@ from value_stream.service.schemas import (
     SummaryData,
     MetadataData,
     TaskEventData,
+    TaskInput,
     ResourceMetadataData,
 )
 
@@ -88,6 +89,9 @@ class TestMetrics(unittest.TestCase):
         self.assertEqual(loss_percent(4, 2), 50)
         self.assertIsNone(loss_percent(0, 0))
         model = expand_scenarios([ScenarioDefinition()], AppSettings())[0].model
+
+        tasks = [TaskInput(initial_value=initial_value, story_points=1) for initial_value in [1, 3]]
+
         events = [
             TaskEventData(
                 event="development",
@@ -119,7 +123,7 @@ class TestMetrics(unittest.TestCase):
             summary_result=SummaryData(completion_time=4, total_delivered_value=2, loss=-0.5),
             metadata=MetadataData(event_metadata=events, resource_metadata=records),
         )
-        metrics = plot_data(result, 4)
+        metrics = plot_data(result, tasks)
         self.assertEqual(metrics.stages[0].loss_percent, 20)
         self.assertEqual(metrics.stages[0].visits, 2)
         self.assertEqual(metrics.activity[0].shares["success_t"], 50)
