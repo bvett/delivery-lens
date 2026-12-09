@@ -155,121 +155,85 @@ export function summaryTraces(
   return result;
 }
 
-export function Charts({
-  runs,
-  tab,
-  details,
-  context,
-  maxSeries = 12,
-}: {
-  runs: Run[];
-  tab: number;
-  details: { run: Run; outcome: Outcome; view: ResultView }[];
-  context: string;
-  maxSeries?: number;
-}) {
-  const container = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState(800);
-  const [renderedTab, setRenderedTab] = useState(-1);
-  const [plotError, setPlotError] = useState("");
-  useEffect(() => {
-    const element = container.current;
-    if (!element) return;
-    let frame = 0;
-    const observer = new ResizeObserver((entries) => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() =>
-        setWidth(Math.max(260, Math.round(entries[0].contentRect.width))),
-      );
-    });
-    observer.observe(element);
-    return () => {
-      observer.disconnect();
-      cancelAnimationFrame(frame);
-    };
-  }, []);
-  let traces: Data[] = [];
-  let xTitle = "",
-    yTitle = "",
-    note = "";
+type PlotData = {
+  traces: Data[];
+  xTitle: string;
+  yTitle: string;
+  note?: string;
+};
+type Detail = { run: Run; outcome: Outcome; view: ResultView };
+type DetailChartFunc = (details: Detail[]) => PlotData;
 
-  if (tab < 2) {
-    const axis = tab === 0 ? "team_size" : "deployment_cadence";
-    traces = summaryTraces(runs, axis);
-    xTitle =
-      tab === 0
-        ? "Developers in team"
-        : "Deployment interval (time units; 0 = continuous)";
-    yTitle = "Value lost (%)";
-    note =
-      "Lower is better. One seeded simulation per scenario; differences are observations, not estimates of statistical significance.";
-  } else if (tab === 2) {
-    // Mean Stage Loss plot
+function groupByCadence(details: Detail[]): [string, Detail[]][] {
+  return [
+    ...Map.groupBy(
+      details,
+      (detail: Detail) =>
+        `${detail.run.name} @ interval:${detail.outcome.scenario.settings.deployment_cadence}`,
+    ).entries(),
+  ];
+}
 
-    /*
+const plotMeanStageLoss: DetailChartFunc = (details) => {
+  // Mean Stage Loss plot
+
+  /*
       Present stage-based loss as a cadence-level average of losses across all scenarios.
       This enables cadence-based comparisons to be made across models that may vary in 
       multiple dimensions.
     */
 
-    // Group details by {run,cadence}.
-    const grouped_details = Map.groupBy(
-      details,
-      (detail: { run: Run; outcome: Outcome; view: ResultView }) =>
-        `${detail.run.name} @ interval:${detail.outcome.scenario.settings.deployment_cadence}`,
-    );
+  // Use consistent bar color for cadence across runs
+  const cadence_colormap = new Map<number, string>();
 
-    // Use consistent bar color for cadence across runs
-    const cadence_colormap = new Map<number, string>();
+  return {
+    traces: groupByCadence(details).flatMap(([cadence, detail_group], idx) => {
+      // Set color for cadence
+      const group_cadence =
+        detail_group[0].outcome.scenario.settings.deployment_cadence;
+      if (!cadence_colormap.has(group_cadence)) {
+        cadence_colormap.set(group_cadence, palette[idx % palette.length]);
+      }
 
-    traces = [...grouped_details.entries()].flatMap(
-      ([cadence, detail_group], idx) => {
-        // Set color for cadence
-        const group_cadence =
-          detail_group[0].outcome.scenario.settings.deployment_cadence;
-        if (!cadence_colormap.has(group_cadence)) {
-          cadence_colormap.set(group_cadence, palette[idx % palette.length]);
-        }
+      // Extract stages
+      const stages = Map.groupBy(
+        detail_group.flatMap((cd) => cd.view.metrics.stages),
+        (s: { label: string; stage: string; loss_percent: number }) => s.label,
+      );
 
-        // Extract stages
-        const stages = Map.groupBy(
-          detail_group.flatMap((cd) => cd.view.metrics.stages),
-          (s: { label: string; stage: string; loss_percent: number }) =>
-            s.label,
-        );
+      const stage_loss_avgs = new Map<string, number>();
 
-        const stage_loss_avgs = new Map<string, number>();
+      // Calculate average loss for stage across all runs having same cadence
+      for (const [label, losses] of stages.entries()) {
+        const avg_loss =
+          losses.reduce((sum, n) => sum + n.loss_percent, 0) / losses.length;
 
-        // Calculate average loss for stage across all runs having same cadence
-        for (const [label, losses] of stages.entries()) {
-          const avg_loss =
-            losses.reduce((sum, n) => sum + n.loss_percent, 0) / losses.length;
+        stage_loss_avgs.set(label, avg_loss);
+      }
 
-          stage_loss_avgs.set(label, avg_loss);
-        }
+      const trace: Data = {
+        type: "bar",
+        name: cadence,
+        x: [...stage_loss_avgs.keys()],
+        y: [...stage_loss_avgs.values()],
+        text: [...stage_loss_avgs.values()].map((v) => `${v.toFixed(2)}`),
+        marker: {
+          color: cadence_colormap.get(group_cadence),
+        },
+        hovertemplate: "%{x}<br>%{y:.2f}%<extra>%{fullData.name}</extra> ",
+      };
 
-        const trace: Data = {
-          type: "bar",
-          name: cadence,
-          x: [...stage_loss_avgs.keys()],
-          y: [...stage_loss_avgs.values()],
-          text: [...stage_loss_avgs.values()].map((v) => `${v.toFixed(2)}`),
-          marker: {
-            color: cadence_colormap.get(group_cadence),
-          },
-          hovertemplate: "%{x}<br>%{y:.2f}%<extra>%{fullData.name}</extra> ",
-        };
+      return trace;
+    }),
+    xTitle: "Workflow Stage",
+    yTitle: "Mean Stage Loss (%)",
+  };
+};
 
-        return trace;
-      },
-    );
+const plotResourceUtilization: DetailChartFunc = (details) => {
+  // Resource Utilization Plot
 
-    xTitle = "Workflow Stage";
-    yTitle = "Mean Stage Loss (%)";
-  } else if (tab === 3) {
-    // Resource Utilization Plot
-
-    /*
+  /*
       Provides a breakdown of how resources used for Development, QA, and Deployment
       are utilized.  Activity is classified as:
       
@@ -288,34 +252,26 @@ export function Charts({
 
     */
 
-    const categories = [
-      ["failure_t", "Unproductive"],
-      ["success_t", "Productive"],
-      ["interruption_t", "Interrupted"],
-      ["idle_t", "Idle"],
-    ];
+  const categories = [
+    ["failure_t", "Unproductive"],
+    ["success_t", "Productive"],
+    ["interruption_t", "Interrupted"],
+    ["idle_t", "Idle"],
+  ];
 
-    /* Group data by simulation run and cadence.  Within each group, multiple data 
+  /* Group data by simulation run and cadence.  Within each group, multiple data 
        elements represent scenarios that vary by non-cadence parameters such as team size,
        efficiencies, error rates, etc.
     */
 
-    const grouped_details = Map.groupBy(
-      details,
-      (detail: { run: Run; outcome: Outcome; view: ResultView }) =>
-        `${detail.run.name} @ interval:${detail.outcome.scenario.settings.deployment_cadence}`,
-    );
-
-    // Produce a trace for each run/cadence and category
-
-    traces = categories.flatMap(([cat_key, cat_label], cat_index) => {
-      const result = Array.from(grouped_details.entries()).flatMap(
+  // Produce a trace for each run/cadence and category
+  return {
+    traces: categories.flatMap(([cat_key, cat_label], cat_index) => {
+      const result = groupByCadence(details).flatMap(
         ([cadence, detail_group], idx) => {
-          const activities = detail_group.flatMap(
-            (detail: { run: Run; outcome: Outcome; view: ResultView }) => {
-              return detail.view.metrics.activity;
-            },
-          );
+          const activities = detail_group.flatMap((detail: Detail) => {
+            return detail.view.metrics.activity;
+          });
 
           const grouped_activities = Map.groupBy(activities, (d) => d.label);
 
@@ -353,23 +309,23 @@ export function Charts({
         },
       );
       return result;
-    });
+    }),
+    xTitle: "Workflow Stage",
+    yTitle: "Time Share (%)",
+  };
+};
 
-    xTitle = "Workflow Stage";
-    yTitle = "Time Share (%)";
-  } else {
-    // Resource Backlog Plot
+const plotResourceBacklog: DetailChartFunc = (details) => {
+  // Resource Backlog Plot
 
-    // Group details by {run,cadence}.
-    const grouped_details = Map.groupBy(
-      details,
-      (detail: { run: Run; outcome: Outcome; view: ResultView }) =>
-        `${detail.run.name} @ interval:${detail.outcome.scenario.settings.deployment_cadence}`,
-    );
+  let note =
+    "Requests may contain batches of tasks. This excludes waiting for a deployment interval before requesting a resource.";
+  if (details.some((d) => d.view.metrics.backlog.some((b) => b.reduced)))
+    note += " Reduced-resolution display; CSV exports retain all events.";
 
-    traces = Array.from(grouped_details.entries()).flatMap(
-      ([cadence, detail_group], idx) => {
-        /* 
+  return {
+    traces: groupByCadence(details).flatMap(([cadence, detail_group], idx) => {
+      /* 
           Calculate the average amount of time (as a percentage of
           total simulation time) that a backlog existed for each
           of the resource pools (Development, QA Testing, and 
@@ -380,38 +336,36 @@ export function Charts({
 
         */
 
-        /*
+      /*
           Consolidate backlog data for detail_group
           into single array
         */
 
-        const all_backlogs = detail_group.flatMap(
-          (detail: { outcome: Outcome; run: Run; view: ResultView }) => {
-            return detail.view.metrics.backlog;
-          },
-        );
+      const all_backlogs = detail_group.flatMap((detail: Detail) => {
+        return detail.view.metrics.backlog;
+      });
 
-        // Group backlogs by resource (label)
+      // Group backlogs by resource (label)
 
-        const backlogs_grouped = Map.groupBy(
-          all_backlogs,
-          (backlog: {
-            stage: string;
-            label: string;
-            time: number[];
-            waiting: number[];
-          }) => backlog.label,
-        );
+      const backlogs_grouped = Map.groupBy(
+        all_backlogs,
+        (backlog: {
+          stage: string;
+          label: string;
+          time: number[];
+          waiting: number[];
+        }) => backlog.label,
+      );
 
-        const aggregated = new Map<string, number>();
+      const aggregated = new Map<string, number>();
 
-        for (const [label, backlogs] of backlogs_grouped.entries()) {
-          //Calculate average % backlogged time for each resource
+      for (const [label, backlogs] of backlogs_grouped.entries()) {
+        //Calculate average % backlogged time for each resource
 
-          const backlog_averages: number[] = [];
+        const backlog_averages: number[] = [];
 
-          for (const backlog of backlogs) {
-            /*
+        for (const backlog of backlogs) {
+          /*
               backlog.time is an array of timestamps that correlate 
               (by index) to backlog.waiting, which indicates how many
               tasks were waiting for a resource at the corresponding
@@ -424,55 +378,111 @@ export function Charts({
 
             */
 
-            const time_deltas = backlog.time.map((t, i, arr) => {
-              return i < arr.length - 1 ? arr[i + 1] - t : 0;
-            });
+          const time_deltas = backlog.time.map((t, i, arr) => {
+            return i < arr.length - 1 ? arr[i + 1] - t : 0;
+          });
 
-            /*
+          /*
               Calculate the average by summing all deltas where
               there is a corresponding backlog, then dividing
               by the last timestamp for the backlog
             */
 
-            const avg =
-              time_deltas.reduce((sum, current, index) => {
-                return backlog.waiting[index] > 0 ? sum + current : sum;
-              }, 0) / backlog.time[backlog.time.length - 1];
+          const avg =
+            time_deltas.reduce((sum, current, index) => {
+              return backlog.waiting[index] > 0 ? sum + current : sum;
+            }, 0) / backlog.time[backlog.time.length - 1];
 
-            // store the average for the backlog
-            backlog_averages.push(avg);
-          }
-
-          const resource_average =
-            backlog_averages.reduce((sum, n) => sum + n, 0) /
-            backlog_averages.length;
-
-          aggregated.set(label, resource_average);
+          // store the average for the backlog
+          backlog_averages.push(avg);
         }
 
-        const trace: Data = {
-          type: "bar",
-          name: cadence,
-          x: Array.from(aggregated.keys()),
-          y: Array.from(aggregated.values()).map((v) => v * 100),
-          text: Array.from(aggregated.values()).map(
-            (v) => `${(v * 100).toFixed(2)}`,
-          ),
-          marker: { color: palette[idx] },
-          hovertemplate: "%{y:.2f}%<extra> %{fullData.name}</extra>",
-        };
+        const resource_average =
+          backlog_averages.reduce((sum, n) => sum + n, 0) /
+          backlog_averages.length;
 
-        return trace;
-      },
-    );
+        aggregated.set(label, resource_average);
+      }
 
-    xTitle = "Workflow Stage";
-    yTitle = "Time Backlogged (%)";
+      const trace: Data = {
+        type: "bar",
+        name: cadence,
+        x: Array.from(aggregated.keys()),
+        y: Array.from(aggregated.values()).map((v) => v * 100),
+        text: Array.from(aggregated.values()).map(
+          (v) => `${(v * 100).toFixed(2)}`,
+        ),
+        marker: { color: palette[idx] },
+        hovertemplate: "%{y:.2f}%<extra> %{fullData.name}</extra>",
+      };
 
-    note =
-      "Requests may contain batches of tasks. This excludes waiting for a deployment interval before requesting a resource.";
-    if (details.some((d) => d.view.metrics.backlog.some((b) => b.reduced)))
-      note += " Reduced-resolution display; CSV exports retain all events.";
+      return trace;
+    }),
+
+    xTitle: "Workflow Stage",
+    yTitle: "Time Backlogged (%)",
+
+    note: note,
+  };
+};
+
+export function Charts({
+  runs,
+  tab,
+  details,
+  context,
+  maxSeries = 12,
+}: {
+  runs: Run[];
+  tab: number;
+  details: Detail[];
+  context: string;
+  maxSeries?: number;
+}) {
+  const container = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(800);
+  const [renderedTab, setRenderedTab] = useState(-1);
+  const [plotError, setPlotError] = useState("");
+  useEffect(() => {
+    const element = container.current;
+    if (!element) return;
+    let frame = 0;
+    const observer = new ResizeObserver((entries) => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() =>
+        setWidth(Math.max(260, Math.round(entries[0].contentRect.width))),
+      );
+    });
+    observer.observe(element);
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+    };
+  }, []);
+  let plotData: PlotData;
+  let traces: Data[] = [];
+  let xTitle = "",
+    yTitle = "",
+    note = "";
+
+  if (tab < 2) {
+    const axis = tab === 0 ? "team_size" : "deployment_cadence";
+
+    plotData = {
+      traces: summaryTraces(runs, axis),
+      xTitle:
+        tab === 0
+          ? "Developers in team"
+          : "Deployment interval (time units; 0 = continuous)",
+      yTitle: "Value lost (%)",
+      note: "Lower is better. One seeded simulation per scenario; differences are observations, not estimates of statistical significance.",
+    };
+  } else if (tab === 2) {
+    plotData = plotMeanStageLoss(details);
+  } else if (tab === 3) {
+    plotData = plotResourceUtilization(details);
+  } else {
+    plotData = plotResourceBacklog(details);
   }
   const total = traces.length;
   if (tab <= 2) traces = traces.slice(0, maxSeries);
@@ -489,13 +499,13 @@ export function Charts({
     },
     margin: { l: 65, r: 24, t: 20, b: 85 },
     xaxis: {
-      title: { text: xTitle },
+      title: { text: plotData.xTitle },
       gridcolor: "#edf1ec",
       zerolinecolor: "#c7d3cb",
       automargin: true,
     },
     yaxis: {
-      title: { text: yTitle },
+      title: { text: plotData.yTitle },
       gridcolor: "#edf1ec",
       rangemode: "tozero",
       automargin: true,
@@ -514,7 +524,7 @@ export function Charts({
         data-rendered-tab={renderedTab}
       >
         <PlotSurface
-          data={traces}
+          data={plotData.traces}
           layout={layout}
           tab={tab}
           onRendered={(rendered) => {
@@ -530,7 +540,7 @@ export function Charts({
           available.
         </p>
       )}
-      <p className="chart-note">{note}</p>
+      <p className="chart-note">{plotData.note}</p>
       {total > maxSeries && tab !== 3 && (
         <p className="hint">
           Showing {maxSeries} of {total} series. Increase the series limit or
