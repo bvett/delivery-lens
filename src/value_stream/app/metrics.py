@@ -2,7 +2,7 @@
 
 from collections import defaultdict
 
-from value_stream.service.schemas import ResultData
+from value_stream.service.schemas import ResultData, TaskInput
 
 from .errors import AppError
 from .schemas import PlotData, StageLoss, ResourceActivity, Backlog
@@ -52,12 +52,12 @@ def reduce_points(points: list[tuple[float, int]], limit: int = 5000) -> list[tu
     return result
 
 
-def plot_data(result: ResultData, initial: float) -> PlotData:
+def plot_data(result: ResultData, tasks: list[TaskInput]) -> PlotData:
     """Build plot data from a simulation result.
 
     Args:
         result (ResultData): Simulation result to retain.
-        initial (float): Total initial task value used to calculate loss.
+        tasks (list[TaskInput]): Tasks used for calculating total task value and loss.
 
     Raises:
         AppError: If the requested operation is invalid.
@@ -65,6 +65,9 @@ def plot_data(result: ResultData, initial: float) -> PlotData:
     Returns:
         PlotData: PlotData containing stage loss, resource activity, and backlog series.
     """
+
+    initial = sum(t.initial_value for t in tasks)
+
     events: dict[str, list[float]] = defaultdict(list)
     durations: dict[str, dict[str, float]] = defaultdict(lambda: dict.fromkeys(CATEGORIES, 0.0))
     waiting: dict[str, dict[float, int]] = defaultdict(lambda: defaultdict(int))
@@ -91,7 +94,7 @@ def plot_data(result: ResultData, initial: float) -> PlotData:
                     stage=stage,
                     label=label,
                     visits=len(events[stage]),
-                    loss_percent=sum(events[stage]) / len(events[stage]),
+                    loss_percent=sum(events[stage]) / len(tasks),
                 )
             )
         if stage in durations:
