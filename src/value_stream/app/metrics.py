@@ -15,7 +15,6 @@ STAGES = {
     "qa_complete": "Waiting for deployment",
     "deployment": "Deployment",
     "delivery": "Delivery",
-    "support_pending": "Support waiting",
     "support_complete": "Support complete",
 }
 CATEGORIES = ("idle_t", "success_t", "failure_t", "interruption_t")
