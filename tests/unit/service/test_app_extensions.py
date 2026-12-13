@@ -64,8 +64,10 @@ class TestApplicationExtensions(unittest.TestCase):
 
         def normalize(result):
             result.pop("model_index")
+            tasks = {}
             for event in result["metadata"]["event_metadata"]:
                 event.pop("resource_id", None)
+                event["task_id"] = tasks.setdefault(event["task_id"], len(tasks))
             return result
 
         first = normalize(run({"model_index": 0, "request": request})["result"])

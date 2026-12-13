@@ -14,6 +14,7 @@ class TaskHistory(BaseModel):
     """Tracks task progress through a simulated workflow"""
 
     _events: list[TaskEvent] = PrivateAttr(default=[])
+    task_id: UUID
     epoch_start_sim_t: float = Field(default=0, ge=0)
     _epoch: Epoch = PrivateAttr(default_factory=lambda data: Epoch(data["epoch_start_sim_t"]))
     delivered_value: Optional[float] = Field(default=None)
@@ -75,6 +76,7 @@ class TaskHistory(BaseModel):
                 task_type=task_type,
                 is_rework=is_rework,
                 resource_id=resource_id,
+                task_id=self.task_id,
             )
         )
 
@@ -98,7 +100,6 @@ class TaskHistory(BaseModel):
             status (EventStatus): Current outcome status.
             loss (float): Loss.
             resource_id (Optional[UUID]): Identifier of the resource handling the task.
-
         Raises:
             ValueError: If time decreases or no matching event is active.
         """
@@ -132,6 +133,7 @@ class TaskHistory(BaseModel):
                         is_rework=is_rework,
                         duration=duration,
                         resource_id=resource_id,
+                        task_id=self.task_id,
                     )
                 )
             else:
@@ -204,5 +206,6 @@ class TaskHistory(BaseModel):
                 task_type=task_type,
                 is_rework=is_rework,
                 resource_id=resource_id,
+                task_id=self.task_id,
             )
         )

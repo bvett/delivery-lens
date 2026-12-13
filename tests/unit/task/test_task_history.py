@@ -1,4 +1,5 @@
 import unittest
+import uuid
 
 from value_stream.task import EventStatus, TaskHistory, TaskEvent, TaskType
 from value_stream.workflow import SDLCWorkflow
@@ -11,7 +12,8 @@ from ..testutils import TestUtils
 class TestTaskHistory(unittest.TestCase, TestUtils):
 
     def setUp(self):
-        self.history = TaskHistory()
+        self.task_id = uuid.uuid4()
+        self.history = TaskHistory(task_id=self.task_id)
 
     def test_start(self):
         # Happy path
@@ -166,7 +168,7 @@ class TestTaskHistory(unittest.TestCase, TestUtils):
             )
 
         # terminate right away
-        history = TaskHistory()
+        history = TaskHistory(task_id=self.task_id)
         history.terminate(
             1, SDLCWorkflow.WorkflowState.DELIVERY, task_type=TaskType.DEVELOPMENT, is_rework=False
         )
@@ -216,14 +218,14 @@ class TestTaskHistory(unittest.TestCase, TestUtils):
 
         # resume an empty history
 
-        history = TaskHistory()
+        history = TaskHistory(task_id=self.task_id)
 
         with self.assertRaises(ValueError):
             history.resume(SDLCWorkflow.WorkflowState.DEVELOPMENT)
 
         # resume in-progress event
 
-        history = TaskHistory()
+        history = TaskHistory(task_id=self.task_id)
 
         with self.assertRaises(ValueError):
             history.start(
@@ -236,7 +238,7 @@ class TestTaskHistory(unittest.TestCase, TestUtils):
 
         # resume terminated event
 
-        history = TaskHistory()
+        history = TaskHistory(task_id=self.task_id)
 
         with self.assertRaises(ValueError):
             history.terminate(
@@ -249,7 +251,7 @@ class TestTaskHistory(unittest.TestCase, TestUtils):
 
         # resume with mismatched event type
 
-        history = TaskHistory()
+        history = TaskHistory(task_id=self.task_id)
 
         with self.assertRaises(ValueError):
             history.start(
@@ -268,7 +270,7 @@ class TestTaskHistory(unittest.TestCase, TestUtils):
 
         # happy path:
 
-        history = TaskHistory()
+        history = TaskHistory(task_id=self.task_id)
 
         history.start(
             1,
@@ -296,7 +298,7 @@ class TestTaskHistory(unittest.TestCase, TestUtils):
         self.assertEqual(self.duration(history, SDLCWorkflow.WorkflowState.DEVELOPMENT), 8)
 
     def test_event_times(self):
-        history = TaskHistory()
+        history = TaskHistory(task_id=self.task_id)
 
         with self.assertRaises(ValueError):
             self.event_times(history, SDLCWorkflow.WorkflowState.PENDING)

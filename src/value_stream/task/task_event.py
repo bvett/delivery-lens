@@ -26,6 +26,7 @@ class TaskEvent(BaseModel):
     loss: float = 0
     task_type: TaskType
     is_rework: bool
+    task_id: UUID
     duration: Optional[float] = None
     resource_id: Optional[UUID] = None
 
@@ -40,6 +41,7 @@ class TaskEvent(BaseModel):
         time: float,
         task_type: TaskType,
         is_rework: bool,
+        task_id: UUID,
         status: EventStatus = EventStatus.SUCCESS,
         resource_id: Optional[UUID] = None,
     ) -> "TaskEvent":
@@ -51,6 +53,7 @@ class TaskEvent(BaseModel):
             task_type=task_type,
             is_rework=is_rework,
             resource_id=resource_id,
+            task_id=task_id,
         )
 
     @classmethod
@@ -61,6 +64,7 @@ class TaskEvent(BaseModel):
         task_type: TaskType,
         is_rework: bool,
         duration: float,
+        task_id: UUID,
         status: EventStatus = EventStatus.SUCCESS,
         loss: float = 0,
         resource_id: Optional[UUID] = None,
@@ -75,6 +79,7 @@ class TaskEvent(BaseModel):
             is_rework=is_rework,
             duration=duration,
             resource_id=resource_id,
+            task_id=task_id,
         )
 
     @classmethod
@@ -84,6 +89,7 @@ class TaskEvent(BaseModel):
         time: float,
         task_type: TaskType,
         is_rework: bool,
+        task_id: UUID,
         status: EventStatus = EventStatus.SUCCESS,
         resource_id: Optional[UUID] = None,
     ) -> "TaskEvent":
@@ -95,4 +101,5 @@ class TaskEvent(BaseModel):
             task_type=task_type,
             is_rework=is_rework,
             resource_id=resource_id,
+            task_id=task_id,
         )

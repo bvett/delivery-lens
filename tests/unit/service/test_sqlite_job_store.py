@@ -1,5 +1,6 @@
 """Shared job contracts, restart recovery, real workers, and abrupt process loss."""
 
+import json
 import sqlite3
 import subprocess
 import sys
@@ -25,7 +26,7 @@ from value_stream.service.job_store import (
 from value_stream.service.persistence.config import DatabaseConfig
 from value_stream.service.persistence.database import SqliteDatabase
 from value_stream.service.persistence.errors import DatabaseError
-from value_stream.service.persistence.job_store import SqliteJobStore
+from value_stream.service.persistence.job_store import SqliteJobStore, job_payloads
 from value_stream.service.schemas import (
     DeveloperInput,
     JobRequest,
@@ -36,6 +37,7 @@ from value_stream.service.schemas import (
     QAPoolInput,
     ResultData,
     SummaryData,
+    TaskEventData,
     TaskInput,
     ToolchainPoolInput,
 )
@@ -205,6 +207,90 @@ class TestJobAdapters(unittest.TestCase):
             SqliteJobStore(DatabaseConfig("application", Path(self.directory.name) / "app.sqlite3"))
         with self.assertRaises(RuntimeError):
             _ = store._sql
+
+    def test_legacy_outcome_migration_preserves_job_and_updates_byte_counts(self) -> None:
+        simulation_result = result()
+        for task_id in (uuid4(), uuid4()):
+            for event_type in ("start", "terminal"):
+                simulation_result.metadata.event_metadata.append(
+                    TaskEventData(
+                        event="delivery",
+                        event_type=event_type,
+                        time=0,
+                        status="success",
+                        loss=0,
+                        task_type="development",
+                        is_rework=False,
+                        task_id=task_id,
+                    )
+                )
+        store = SqliteJobStore(self.config)
+        self.addCleanup(store.close)
+        job = store.create(2)
+        store.finish_model(job, 0, simulation_result, None)
+        store.finish_model(job, 1, None, ModelError(model_index=1, code="TEST", message="Test"))
+        # Write the v1 JSON and accounting as the old release did.
+        with store.database.transaction() as connection:
+            for index, text in connection.execute(
+                "SELECT model_index,payload_json FROM job_models ORDER BY model_index"
+            ).fetchall():
+                legacy = json.loads(text)
+                size = 0
+                if legacy["result"] is not None:
+                    for event in legacy["result"]["metadata"]["event_metadata"]:
+                        del event["task_id"]
+                    size = len(json.dumps(legacy["result"], separators=(",", ":")).encode())
+                connection.execute(
+                    "UPDATE job_models SET payload_version=1,payload_json=?,byte_count=? "
+                    "WHERE model_index=?",
+                    (json.dumps(legacy), size, index),
+                )
+            connection.execute(
+                "UPDATE jobs SET result_bytes=(SELECT SUM(byte_count) FROM job_models)"
+            )
+            connection.execute("PRAGMA user_version=2")
+        store.close()
+
+        store = SqliteJobStore(self.config)
+        self.addCleanup(store.close)
+        page = store.page(job, 0)
+        self.assertEqual([item.cursor for item in page.outcomes], [1, 2])
+        self.assertEqual(page.outcomes[1].status, "failed")
+        upgraded = page.outcomes[0].result
+        assert upgraded is not None
+        first, second, third, fourth = [event.task_id for event in upgraded.metadata.event_metadata]
+        self.assertEqual(first, second)
+        self.assertEqual(third, fourth)
+        self.assertNotEqual(first, third)
+        expected_size = len(upgraded.model_dump_json().encode("utf-8"))
+        with store.database.read() as connection:
+            self.assertEqual(connection.execute("PRAGMA user_version").fetchone(), (3,))
+            self.assertEqual(
+                connection.execute(
+                    "SELECT payload_version,byte_count FROM job_models ORDER BY model_index"
+                ).fetchall(),
+                [(2, expected_size), (2, 0)],
+            )
+            self.assertEqual(
+                connection.execute("SELECT result_bytes FROM jobs").fetchone(), (expected_size,)
+            )
+        backup = store.database.last_backup
+        assert backup is not None
+        historical = sqlite3.connect(backup)
+        self.addCleanup(historical.close)
+        self.assertEqual(historical.execute("PRAGMA user_version").fetchone(), (2,))
+        version, text = historical.execute(
+            "SELECT payload_version,payload_json FROM job_models WHERE model_index=0"
+        ).fetchone()
+        self.assertEqual(version, 1)
+        self.assertNotIn("task_id", json.loads(text)["result"]["metadata"]["event_metadata"][0])
+        self.assertEqual(job_payloads().deserialize("outcome", version, text), page.outcomes[0])
+        store.close()
+
+        reopened = SqliteJobStore(self.config)
+        self.addCleanup(reopened.close)
+        self.assertEqual(reopened.page(job, 0), page)
+        self.assertIsNone(reopened.database.last_backup)
 
     def test_abrupt_process_exit_retains_commits_without_relaunch(self) -> None:
         script = """

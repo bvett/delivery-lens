@@ -27,10 +27,12 @@ class Task(BaseModel):
     creation_sim_t: float = Field(default=0.0, ge=0, frozen=True)
     depreciation_rate: float = Field(default=0.005, ge=0, le=1)
     task_type: TaskType = Field(default=TaskType.DEVELOPMENT)
-    _history: TaskHistory = PrivateAttr(
-        default_factory=lambda data: TaskHistory(epoch_start_sim_t=data["creation_sim_t"])
-    )
     _id: uuid.UUID = PrivateAttr(default_factory=uuid.uuid4)
+    _history: TaskHistory = PrivateAttr(
+        default_factory=lambda data: TaskHistory(
+            epoch_start_sim_t=data["creation_sim_t"], task_id=data["_id"]
+        )
+    )
     is_rework: bool = Field(default=False, init=False)
 
     @property

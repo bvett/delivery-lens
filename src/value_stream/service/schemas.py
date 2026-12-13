@@ -123,6 +123,7 @@ class TaskEventData(WireModel):
     loss: FiniteFloat
     task_type: Literal["development", "support"]
     is_rework: bool
+    task_id: UUID
     duration: FiniteFloat | None = None
     resource_id: UUID | None = None
 

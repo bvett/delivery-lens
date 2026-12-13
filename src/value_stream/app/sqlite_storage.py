@@ -14,6 +14,7 @@ from value_stream.service.persistence.database import SqliteDatabase
 from value_stream.service.persistence.errors import DatabaseError, DatabaseErrorCode
 from value_stream.service.persistence.migrations import DatabaseSchema, Migration, initial_schema
 from value_stream.service.persistence.payloads import PayloadRegistry, PayloadTable
+from value_stream.service.persistence.result_upgrades import upgrade_result_v1
 from value_stream.service.schemas import ResultData
 from .generation import canonical, fingerprint
 from .schemas import (
@@ -124,10 +125,11 @@ def workspace_payloads() -> PayloadRegistry:
         ("task_set", TaskSet, "task_sets"),
         ("run", RunPayload, "runs"),
         ("outcome", OutcomeSummary, "run_outcomes"),
-        ("result", ResultData, "result_blobs"),
     ):
         registry.register(kind, model)
         registry.bind(PayloadTable(table, kind, introduced_in=2))
+    registry.register("result", ResultData, version=2, upgrades={1: upgrade_result_v1})
+    registry.bind(PayloadTable("result_blobs", "result", introduced_in=2))
     return registry
 
 

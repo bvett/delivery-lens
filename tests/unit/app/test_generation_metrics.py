@@ -1,4 +1,5 @@
 import unittest
+from uuid import uuid4
 from value_stream.app.errors import AppError
 from value_stream.app.generation import (
     materialize_tasks,
@@ -101,6 +102,7 @@ class TestMetrics(unittest.TestCase):
                 loss=loss,
                 task_type="development",
                 is_rework=False,
+                task_id=uuid4(),
             )
             for status, loss in [("success", -0.1), ("failure", -0.3)]
         ]
