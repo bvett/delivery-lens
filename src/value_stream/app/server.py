@@ -335,7 +335,12 @@ def create_app(
             if o.property not in {"qa_size", "team_size", "toolchain_size"}
             or ((o.value is not None) and (int(o.value) <= settings.max_resources))
         ]
-        return ResultView(scenario_id=scenario_id, metrics=metrics, observations=insights)
+        return ResultView(
+            scenario_id=scenario_id,
+            metrics=metrics,
+            observations=insights,
+            event_metadata=result.metadata.event_metadata,
+        )
 
     @app.get(
         prefix + "/runs/{run_id}/exports/{kind}",

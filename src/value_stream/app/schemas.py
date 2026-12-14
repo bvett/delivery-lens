@@ -3,7 +3,14 @@
 from typing import Self, Annotated, Literal
 from uuid import UUID, uuid4
 from pydantic import ConfigDict, Field, FiniteFloat, model_validator
-from value_stream.service.schemas import WireModel, ModelInput, TaskInput, ErrorEnvelope, Status
+from value_stream.service.schemas import (
+    WireModel,
+    ModelInput,
+    TaskInput,
+    ErrorEnvelope,
+    Status,
+    TaskEventData,
+)
 
 GENERATOR_VERSION = "1"
 ENGINE_VERSION = "delivery-lens-studio-1"
@@ -276,6 +283,7 @@ class ResultView(AppModel):
     scenario_id: UUID
     metrics: PlotData
     observations: list[Observation]
+    event_metadata: list[TaskEventData]
 
 
 class AppConfig(AppModel):
