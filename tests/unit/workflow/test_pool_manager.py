@@ -277,7 +277,7 @@ class TestPoolManager(unittest.TestCase):
             self.assertNotEqual(batches[i], batches[i + 1])
 
     def test_owner(self):
-        #
+
         policy = self.DynamicPolicy(strategy=AssignmentStrategy.NEXT_AVAILABLE)
 
         manager = PoolManager(
@@ -328,12 +328,6 @@ class TestPoolManager(unittest.TestCase):
         self.assertEqual(r1, resource_1)
         self.assertEqual(r2, resource_2)
         self.assertNotEqual(r1, r2)
-
-        # validate there's an exception when the owner cannot be identified.
-
-        unowned_tasks = TaskFactory(story_points=1, initial_value=1).create(3)
-        with self.assertRaises(ValueError):
-            manager.request(self.state, unowned_tasks)
 
     def test_random_with_unlimited_pool(self):
         # attempt to use with an unlimited resource pool

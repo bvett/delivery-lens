@@ -115,9 +115,13 @@ class Resource(ABC, BaseModel):
                 task.end(env.now, workflow_state, status=status, resource_id=self._id)
 
                 if status == EventStatus.FAILURE:
-                    yield task_router.route(task=task.as_rework(), status=status)
+                    yield task_router.route(
+                        task=task.as_rework(state=workflow_state), status=status
+                    )
                 else:
-                    yield task_router.route(task=task.clear_rework(), status=status)
+                    yield task_router.route(
+                        task=task.clear_rework(state=workflow_state), status=status
+                    )
 
             # once work is complete, check for previously interrupted work
             # and trigger resumption

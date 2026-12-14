@@ -35,6 +35,8 @@ class Task(BaseModel):
     )
     is_rework: bool = Field(default=False, init=False)
 
+    _rework_state: Optional[TaskState] = PrivateAttr(default=None)
+
     @property
     def task_id(self) -> uuid.UUID:
         return self._id
@@ -221,22 +223,32 @@ class Task(BaseModel):
         delivered_epoch_t = self.history.epoch.to_epoch_time(sim_t)
         self.history.delivered_value = self.value(delivered_epoch_t)
 
-    def as_rework(self) -> Self:
+    def as_rework(self, state: TaskState) -> Self:
         """Mark the task as rework.
 
         Returns:
             Self: This task, marked as rework.
         """
+
+        if self._rework_state is None or self._rework_state < state:
+            self._rework_state = state
+
         self.is_rework = True
         return self
 
-    def clear_rework(self) -> Self:
+    def clear_rework(self, state: TaskState) -> Self:
         """Clear the task rework flag.
 
         Returns:
             Self: This task, with its rework marker cleared.
         """
-        self.is_rework = False
+
+        # rework stops only when cleared from an equal or greater state
+        # than when created
+
+        if self._rework_state is None or self._rework_state < state:
+            self.is_rework = False
+            self._rework_state = None
         return self
 
 

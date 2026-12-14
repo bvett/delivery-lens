@@ -254,14 +254,26 @@ class TestTask(unittest.TestCase):
         task = Task(initial_value=1, story_points=1, task_name="Eponymous")
 
         self.assertFalse(task.is_rework)
+        self.assertIsNone(task._rework_state)
 
-        t2 = task.as_rework()
+        t2 = task.as_rework(state=SDLCWorkflow.WorkflowState.QA_TESTING)
 
         self.assertTrue(task.is_rework)
         self.assertTrue(t2.is_rework)
         self.assertEqual(t2.task_name, "Eponymous")
+        self.assertEqual(t2._rework_state, SDLCWorkflow.WorkflowState.QA_TESTING)
 
-        t3 = t2.clear_rework()
+        t2 = t2.as_rework(state=SDLCWorkflow.WorkflowState.DEVELOPMENT)
+        self.assertTrue(t2.is_rework)
+        self.assertEqual(t2._rework_state, SDLCWorkflow.WorkflowState.QA_TESTING)
+
+        t3 = t2.clear_rework(state=SDLCWorkflow.WorkflowState.DEVELOPMENT)
+
+        self.assertTrue(t3.is_rework)
+        self.assertTrue(t2.is_rework)
+
+        t3 = t2.clear_rework(state=SDLCWorkflow.WorkflowState.DEPLOYMENT)
+
         self.assertFalse(task.is_rework)
         self.assertFalse(t2.is_rework)
         self.assertFalse(t3.is_rework)

@@ -92,11 +92,9 @@ class PoolManager:
             case AssignmentStrategy.OWNER:
                 task = tasks[0]
 
-                if not task.task_id in self._task_owners:
-                    raise ValueError(f"Unable to identify task owner for task_id: {task.task_id}")
-
-                owner: Resource = self._task_owners[task.task_id]
-                return owner
+                if task.task_id in self._task_owners:
+                    owner: Resource = self._task_owners[task.task_id]
+                    return owner
 
         # default to AssignmentStrategy.NEXT_AVAILABLE:
 
