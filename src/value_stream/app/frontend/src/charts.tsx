@@ -172,7 +172,7 @@ export function Charts({
       type: "-",
     },
     legend: { orientation: "h", y: -0.28, font: { size: 11 } },
-    barmode: tab === 3 ? "stack" : "group",
+    barmode: [2, 3].includes(tab) ? "stack" : "group",
     uirevision: `${context}-${tab}`,
   };
   return (

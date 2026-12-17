@@ -49,45 +49,58 @@ export const plotMeanStageLoss: DetailChartFunc = (details) => {
   // Use consistent bar color for cadence across runs
   const cadenceColormap = new Map<number, string>();
 
+  const reworkCategories = [
+    [false, "Work"],
+    [true, "Rework"],
+  ];
+
   return {
-    traces: groupByCadence(details).flatMap(([cadence, detailGroup], idx) => {
-      // Set color for cadence
-      const groupCadence =
-        detailGroup[0].outcome.scenario.settings.deployment_cadence;
-      if (!cadenceColormap.has(groupCadence)) {
-        cadenceColormap.set(groupCadence, palette[idx % palette.length]);
-      }
+    traces: reworkCategories.flatMap(([reworkKey, reworkLabel]) => {
+      const result = groupByCadence(details).map(
+        ([cadence, detailGroup], idx) => {
+          const groupCadence =
+            detailGroup[0].outcome.scenario.settings.deployment_cadence;
 
-      // Extract stages
-      const stages = Map.groupBy(
-        detailGroup.flatMap((cd) => cd.view.metrics.stages),
-        (s: { label: string; stage: string; loss_percent: number }) => s.label,
-      );
+          if (!cadenceColormap.has(groupCadence)) {
+            cadenceColormap.set(groupCadence, palette[idx % palette.length]);
+          }
 
-      const stageLossAvgs = new Map<string, number>();
+          const allEvents = detailGroup.flatMap((d) => d.view.event_metadata);
+          const filteredEvents = allEvents.filter(
+            (event) =>
+              event.task_type == "development" && event.event_type == "end",
+          );
 
-      // Calculate average loss for stage across all runs having same cadence
-      for (const [label, losses] of stages.entries()) {
-        const avgLoss =
-          losses.reduce((sum, n) => sum + n.loss_percent, 0) / losses.length;
+          const groupedByStage = Map.groupBy(filteredEvents, (k) => k.event);
 
-        stageLossAvgs.set(label, avgLoss);
-      }
+          const stageAverages = [...groupedByStage.values()].map(
+            (eventGroup) =>
+              eventGroup
+                .filter((v) => v.is_rework == reworkKey)
+                .reduce((sum, n) => sum + -100 * n.loss, 0) / eventGroup.length,
+          );
+          const stages = [...groupedByStage.keys()];
 
-      const trace: Data = {
-        type: "bar",
-        name: cadence,
-        x: [...stageLossAvgs.keys()],
-        y: [...stageLossAvgs.values()],
-        text: [...stageLossAvgs.values()].map((v) => `${v.toFixed(2)}`),
-        marker: {
-          color: cadenceColormap.get(groupCadence),
+          const trace: Data = {
+            type: "bar",
+            name: cadence,
+            offsetgroup: cadence,
+            x: stages,
+            y: stageAverages,
+            text: stageAverages.map((s) => `${s.toFixed(2)}`),
+            marker: {
+              color: cadenceColormap.get(groupCadence),
+              opacity: reworkKey ? 0.65 : 1,
+            },
+            hovertemplate: "%{y:.2f}%<extra> %{fullData.offsetgroup}</extra>",
+            showlegend: !reworkKey,
+          };
+          return trace;
         },
-        hovertemplate: "%{x}<br>%{y:.2f}%<extra>%{fullData.name}</extra> ",
-      };
-
-      return trace;
+      );
+      return result.flat();
     }),
+
     xTitle: "Workflow Stage",
     yTitle: "Mean Stage Loss (%)",
   };

@@ -1,3 +1,4 @@
+from functools import total_ordering
 from typing import Any, Generator
 
 from simpy import Environment, Event
@@ -19,6 +20,7 @@ class SDLCWorkflow:
     SDLC process is: pending->developed->delivered
     """
 
+    @total_ordering
     class WorkflowState(TaskState):
         """Enumerates states used by the SDLC workflow."""
 
@@ -37,7 +39,7 @@ class SDLCWorkflow:
                 if not isinstance(i, SDLCWorkflow.WorkflowState):
                     return NotImplemented
 
-            if self.SUPPORT_COMPLETE in [self, other]:
+            if self.SUPPORT_COMPLETE.value in [self.value, other.value]:
                 raise NotImplementedError("SUPPORT_COMPLETE is not a comparable workflow stage")
 
             table: dict[SDLCWorkflow.WorkflowState, int] = {
@@ -62,6 +64,19 @@ class SDLCWorkflow:
                 return NotImplemented
 
             return left < right
+
+        def __eq__(self, other):
+            for i in [self, other]:
+                if not isinstance(i, SDLCWorkflow.WorkflowState):
+                    return NotImplemented
+
+            if self.SUPPORT_COMPLETE.value in [self.value, other.value]:
+                raise NotImplementedError("SUPPORT_COMPLETE is not a comparable workflow stage")
+
+            return self.value == other.value
+
+        def __hash__(self):
+            return hash((self.value))
 
     def __init__(self) -> None:
         """Initializes a workflow with pending tasks."""

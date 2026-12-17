@@ -230,7 +230,7 @@ class Task(BaseModel):
             Self: This task, marked as rework.
         """
 
-        if self._rework_state is None or self._rework_state < state:
+        if self._rework_state is None or state > self._rework_state:
             self._rework_state = state
 
         self.is_rework = True
@@ -246,7 +246,7 @@ class Task(BaseModel):
         # rework stops only when cleared from an equal or greater state
         # than when created
 
-        if self._rework_state is None or self._rework_state < state:
+        if self._rework_state is None or state >= self._rework_state:
             self.is_rework = False
             self._rework_state = None
         return self
