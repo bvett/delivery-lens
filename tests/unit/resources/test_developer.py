@@ -311,3 +311,190 @@ class TestDeveloper(unittest.TestCase, TestUtils):
 
         self.assertEqual(0, self.env.now)
         self.assertEqual(1, len(target.items))
+
+    def test_calculations_with_rework_interruption(self):
+        """validate duration when rework is assigned to the developer while the
+        developer is working on another task"""
+
+        developer = Developer(efficiency=1, name="D1")
+
+        dev_source = TaskStore(env=self.env, name=SDLCWorkflow.WorkflowState.PENDING)
+
+        # Drop in a regular development task followed by some simulated QA rework
+
+        initial_value = 1
+        story_points = 1
+        depreciation_rate = 0.01
+
+        task_count = 4
+        for t in range(task_count):
+            dev_source.put(
+                Task(
+                    initial_value=initial_value,
+                    story_points=story_points,
+                    task_name=f"T{t+1}",
+                    depreciation_rate=depreciation_rate,
+                )
+            )
+
+        dev_target = TaskStore(env=self.env, name=SDLCWorkflow.WorkflowState.DEV_COMPLETE)
+
+        operator = ResourceOperator(
+            env=self.env,
+            resources=[developer],
+            workflow_policy=self.policy,
+            resource_policy=self.policy,
+            tracker=self.tracker,
+        )
+
+        operator.start(
+            dev_source,
+            SDLCWorkflow.WorkflowState.DEVELOPMENT,
+            task_router=DefaultRouter(dev_target),
+        )
+
+        qa_complete_target = TerminalTaskStore(
+            env=self.env, name=SDLCWorkflow.WorkflowState.QA_COMPLETE
+        )
+
+        # simulates a qa failure on the first task
+        def do_qa():
+
+            t1_rejected = False
+
+            while True:
+                task: Task = yield dev_target.get()
+
+                yield self.env.timeout(0.1)
+
+                if task.task_name == "T1" and not t1_rejected:
+                    t1_rejected = True
+                    task.do_work(-0.5)
+                    yield dev_source.put(task.as_rework(SDLCWorkflow.WorkflowState.QA_TESTING))
+                else:
+                    yield qa_complete_target.put(
+                        task.clear_rework(SDLCWorkflow.WorkflowState.QA_TESTING)
+                    )
+
+        self.env.process(do_qa())
+
+        self.env.run()
+
+        self.assertEqual(task_count, len(qa_complete_target.items))
+
+        expected_dev_times: dict[str, list[TestUtils.ResourceActivity]] = {
+            "T2": [TestUtils.ResourceActivity(developer.resource_id, (1.0, 2.0))],
+            "T1": [
+                TestUtils.ResourceActivity(developer.resource_id, (0, 1.0)),
+                TestUtils.ResourceActivity(developer.resource_id, (1.1, 2.5)),
+            ],
+            "T3": [TestUtils.ResourceActivity(developer.resource_id, (2.5, 3.5))],
+            "T4": [TestUtils.ResourceActivity(developer.resource_id, (3.5, 4.5))],
+        }
+
+        actual_dev_items: dict[str, list[TestUtils.ResourceActivity]] = (
+            TestUtils.ResourceActivity.from_tasks(
+                qa_complete_target.items, SDLCWorkflow.WorkflowState.DEVELOPMENT
+            )
+        )
+
+        self.assertEqual(expected_dev_times, actual_dev_items)
+
+    def test_calculations_with_rework_no_interruption(self):
+        """validate duration when rework is assigned to the developer while the
+        developer is available"""
+
+        # Since rework is directly assigned to the owner, ensure that regular work is
+        # not assigned to the developer until they complete the rework.
+
+        developer = Developer(efficiency=1, name="D1")
+
+        dev_source = TaskStore(env=self.env, name=SDLCWorkflow.WorkflowState.PENDING)
+
+        # Drop in a regular development task followed by some simulated QA rework
+
+        initial_value = 1
+        story_points = 1
+        depreciation_rate = 0.01
+
+        task_count = 4
+
+        def create_work():
+            for t in range(task_count):
+                yield dev_source.put(
+                    Task(
+                        initial_value=initial_value,
+                        story_points=story_points,
+                        task_name=f"T{t+1}",
+                        depreciation_rate=depreciation_rate,
+                    )
+                )
+                # T1 will be returned for rework at t=1.1
+                # pause for 1.2 and ensure T2 doesn't begin until t=1.6 (1.1 + 0.5 rework effort)
+                # fail if T2 gets assigned at t=1.1
+                if t == 0:
+                    yield self.env.timeout(1.2)
+
+        dev_target = TaskStore(env=self.env, name=SDLCWorkflow.WorkflowState.DEV_COMPLETE)
+
+        operator = ResourceOperator(
+            env=self.env,
+            resources=[developer],
+            workflow_policy=self.policy,
+            resource_policy=self.policy,
+            tracker=self.tracker,
+        )
+
+        operator.start(
+            dev_source,
+            SDLCWorkflow.WorkflowState.DEVELOPMENT,
+            task_router=DefaultRouter(dev_target),
+        )
+
+        qa_complete_target = TerminalTaskStore(
+            env=self.env, name=SDLCWorkflow.WorkflowState.QA_COMPLETE
+        )
+
+        # simulates a qa failure on the first task
+        def do_qa():
+
+            t1_rejected = False
+
+            while True:
+                task: Task = yield dev_target.get()
+
+                yield self.env.timeout(0.1)
+
+                if task.task_name == "T1" and not t1_rejected:
+                    t1_rejected = True
+                    task.do_work(-0.5)
+                    yield dev_source.put(task.as_rework(SDLCWorkflow.WorkflowState.QA_TESTING))
+                else:
+                    yield qa_complete_target.put(
+                        task.clear_rework(SDLCWorkflow.WorkflowState.QA_TESTING)
+                    )
+
+        self.env.process(create_work())
+        self.env.process(do_qa())
+
+        self.env.run()
+
+        self.assertEqual(task_count, len(qa_complete_target.items))
+
+        expected_dev_times: dict[str, list[TestUtils.ResourceActivity]] = {
+            "T2": [TestUtils.ResourceActivity(developer.resource_id, (1.6, 2.6))],
+            "T1": [
+                TestUtils.ResourceActivity(developer.resource_id, (0, 1.0)),
+                TestUtils.ResourceActivity(developer.resource_id, (1.1, 1.6)),
+            ],
+            "T3": [TestUtils.ResourceActivity(developer.resource_id, (2.6, 3.6))],
+            "T4": [TestUtils.ResourceActivity(developer.resource_id, (3.6, 4.6))],
+        }
+
+        actual_dev_items: dict[str, list[TestUtils.ResourceActivity]] = (
+            TestUtils.ResourceActivity.from_tasks(
+                qa_complete_target.items, SDLCWorkflow.WorkflowState.DEVELOPMENT
+            )
+        )
+
+        self.assertEqual(expected_dev_times, actual_dev_items)

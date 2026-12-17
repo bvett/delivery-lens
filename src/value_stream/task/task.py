@@ -168,6 +168,7 @@ class Task(BaseModel):
             loss=loss,
             task_type=self.task_type,
             is_rework=self.is_rework,
+            resource_id=resource_id,
         )
 
     def start(

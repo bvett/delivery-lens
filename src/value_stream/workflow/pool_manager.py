@@ -2,8 +2,8 @@ from typing import Iterator, Optional
 import itertools
 import random
 from uuid import UUID
-from simpy import Environment, Store
-from simpy.resources.store import StoreGet, StorePut
+from simpy import Environment, Event, Store
+from simpy.resources.store import StoreGet
 
 from value_stream.task import TaskState
 from value_stream.resources import Resource, ResourceTracker, ResourcePool
@@ -48,7 +48,7 @@ class PoolManager:
 
         self._cyclic_support_delegator = itertools.cycle(self.resources)
 
-    def request(self, workflow_state: TaskState, tasks: list[Task]) -> Resource | StoreGet:
+    def request(self, workflow_state: TaskState, tasks: list[Task]) -> Event:
         """Request a resource for the queued tasks.
 
         Args:
@@ -64,6 +64,14 @@ class PoolManager:
         """
         strategy = self.policy.support_assignment_strategy(tasks)
 
+        def direct_assignment(r: Resource) -> Event:
+
+            # Remove from pool if present to block duplicate assignment via NEXT_AVAILABLE
+            if r in self._resource_pool.items:
+                self._resource_pool.items.remove(r)
+
+            return Event(self._env).succeed(r)
+
         match strategy:
             case AssignmentStrategy.CYCLIC:
                 resource = next(self._cyclic_support_delegator)
@@ -71,7 +79,7 @@ class PoolManager:
                     self._tracker.register(workflow_state)
                     self._registered_resources[resource] = None
 
-                return resource
+                return direct_assignment(resource)
 
             case AssignmentStrategy.RANDOM:
                 # realistically, if resources are unlimited, then just get next
@@ -87,14 +95,14 @@ class PoolManager:
                     self._tracker.register(workflow_state)
                     self._registered_resources[resource] = None
 
-                return resource
+                return direct_assignment(resource)
 
             case AssignmentStrategy.OWNER:
                 task = tasks[0]
 
                 if task.task_id in self._task_owners:
                     owner: Resource = self._task_owners[task.task_id]
-                    return owner
+                    return direct_assignment(owner)
 
         # default to AssignmentStrategy.NEXT_AVAILABLE:
 
@@ -122,7 +130,7 @@ class PoolManager:
         result.callbacks = [record_owner]
         return result
 
-    def release(self, resource: Resource) -> StorePut:
+    def release(self, resource: Resource) -> Event:
         """Release a resource back to the pool.
 
         Args:
@@ -131,5 +139,9 @@ class PoolManager:
         Returns:
             StorePut: StorePut event scheduled when the resource returns to the pool.
         """
-        resource.idle_t = self._env.now
-        return self._resource_pool.put(resource)
+        if not resource.is_busy():
+            resource.idle_t = self._env.now
+            if resource not in self._resource_pool.items:
+                return self._resource_pool.put(resource)
+
+        return Event(self._env).succeed()

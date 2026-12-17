@@ -11,3 +11,6 @@ class TaskState(Enum):
 
     def __eq__(self, other):
         raise NotImplementedError
+
+    def __hash__(self):
+        return hash((self.value))
