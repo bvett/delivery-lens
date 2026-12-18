@@ -54,6 +54,22 @@ export const plotMeanStageLoss: DetailChartFunc = (details) => {
     [true, "Rework"],
   ];
 
+  const workflowStageLabels: [string, string][] = [
+    ["pending", "Waiting for Development"],
+    ["development", "Development"],
+    ["dev_complete", "Waiting for QA"],
+    ["qa_testing", "QA Testing"],
+    ["qa_complete", "Waiting for Deployment"],
+    ["deployment", "Deployment"],
+    ["delivery", "Delivery"],
+    ["support_complete", "Support Complete"],
+  ];
+  const workflowStageLabelMap: Map<string, string> = new Map();
+
+  for (const l of workflowStageLabels) {
+    workflowStageLabelMap.set(l[0], l[1]);
+  }
+
   return {
     traces: reworkCategories.flatMap(([reworkKey, reworkLabel]) => {
       const result = groupByCadence(details).map(
@@ -79,7 +95,11 @@ export const plotMeanStageLoss: DetailChartFunc = (details) => {
                 .filter((v) => v.is_rework == reworkKey)
                 .reduce((sum, n) => sum + -100 * n.loss, 0) / eventGroup.length,
           );
-          const stages = [...groupedByStage.keys()];
+          const stages = [...groupedByStage.keys()].map((s) =>
+            workflowStageLabelMap.has(s)
+              ? `${workflowStageLabelMap.get(s)}`
+              : "Unknown",
+          );
 
           const trace: Data = {
             type: "bar",
