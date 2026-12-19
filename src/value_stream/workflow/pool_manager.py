@@ -6,7 +6,7 @@ from simpy import Environment, Event, Store
 from simpy.resources.store import StoreGet
 
 from value_stream.task import TaskState
-from value_stream.resources import Resource, ResourceTracker, ResourcePool
+from value_stream.resources import Resource, ResourceTracker, ResourcePool, PooledResource
 from value_stream.task import Task
 
 from .assignment_strategy import AssignmentStrategy
@@ -102,7 +102,10 @@ class PoolManager:
 
                 if task.task_id in self._task_owners:
                     owner: Resource = self._task_owners[task.task_id]
-                    return direct_assignment(owner)
+
+                    # avoid direct assignment to commodity resources.
+                    if not isinstance(owner, PooledResource):
+                        return direct_assignment(owner)
 
         # default to AssignmentStrategy.NEXT_AVAILABLE:
 

@@ -89,11 +89,23 @@ export const plotMeanStageLoss: DetailChartFunc = (details) => {
 
           const groupedByStage = Map.groupBy(filteredEvents, (k) => k.event);
 
+          // Sum Losses by task (within a stage)
+
           const stageAverages = [...groupedByStage.values()].map(
-            (eventGroup) =>
-              eventGroup
-                .filter((v) => v.is_rework == reworkKey)
-                .reduce((sum, n) => sum + -100 * n.loss, 0) / eventGroup.length,
+            (eventGroup) => {
+              const taskMap = Map.groupBy(eventGroup, (e) => e.task_id);
+
+              const lossTotals = [...taskMap.values()].map((v) =>
+                v.reduce((sum, n) => {
+                  return n.is_rework == reworkKey ? sum + n.loss : sum;
+                }, 0),
+              );
+
+              return (
+                lossTotals.reduce((sum, n) => sum + -100 * n, 0) /
+                lossTotals.length
+              );
+            },
           );
           const stages = [...groupedByStage.keys()].map((s) =>
             workflowStageLabelMap.has(s)
