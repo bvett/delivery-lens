@@ -1010,17 +1010,19 @@ export default function App() {
               ))}
             </div>
             <div className="plot-tools">
-              <label>
-                Series limit{" "}
-                <select
-                  value={seriesLimit}
-                  onChange={(e) => setSeriesLimit(Number(e.target.value))}
-                >
-                  {[6, 12, 24, 100].map((n) => (
-                    <option key={n}>{n}</option>
-                  ))}
-                </select>
-              </label>
+              {tab < 2 && (
+                <label>
+                  Series limit{" "}
+                  <select
+                    value={seriesLimit}
+                    onChange={(e) => setSeriesLimit(Number(e.target.value))}
+                  >
+                    {[6, 12, 24, 100].map((n) => (
+                      <option key={n}>{n}</option>
+                    ))}
+                  </select>
+                </label>
+              )}
               {tab >= 2 && (
                 <label>
                   Detail selection{" "}

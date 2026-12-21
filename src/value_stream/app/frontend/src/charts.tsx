@@ -145,7 +145,7 @@ export function Charts({
     plotData = plotResourceBacklog(details);
   }
   const total = plotData.traces.length;
-  if (tab <= 2) plotData.traces = plotData.traces.slice(0, maxSeries);
+  if (tab < 2) plotData.traces = plotData.traces.slice(0, maxSeries);
   const layout: Partial<Layout> = {
     autosize: false,
     width,
