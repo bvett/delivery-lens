@@ -130,12 +130,14 @@ export const plotMeanStageLoss: DetailChartFunc = (details) => {
             offsetgroup: createOffsetGroup(cadenceKey),
             x: stages,
             y: stageAverages,
-            text: stageAverages.map((s) => `${s.toFixed(2)}`),
+            text: stageAverages.map((s) => {
+              return reworkKey ? `${s.toFixed(2)}% rework` : `${s.toFixed(2)}%`;
+            }),
             marker: {
               color: cadenceColormap.get(groupCadence),
               opacity: reworkKey ? 0.65 : 1,
             },
-            hovertemplate: "%{y:.2f}%<extra> %{fullData.name}</extra>",
+            hovertemplate: "%{text}<extra>%{data.name}</extra>",
             showlegend: !reworkKey,
           };
           return trace;
