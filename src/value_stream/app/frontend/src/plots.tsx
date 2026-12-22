@@ -30,7 +30,7 @@ type DetailChartFunc = (details: Detail[]) => PlotData;
 type CadenceKey = { runId: string; runName: string; interval: number };
 
 function createSeriesLabel(cadenceKey: CadenceKey): string {
-  return `${cadenceKey.runName} @ interval:${cadenceKey.interval}`;
+  return `${cadenceKey.interval} (${cadenceKey.runName})`;
 }
 
 function createOffsetGroup(cadenceKey: CadenceKey): string {
