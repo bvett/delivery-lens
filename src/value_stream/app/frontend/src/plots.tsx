@@ -174,7 +174,7 @@ export const plotMeanStageLoss: DetailChartFunc = (details) => {
             groupKey.isRework ? 0.65 : 1,
           ),
         },
-        hovertemplate: "%{text}<extra>%{data.name}</extra>",
+        hovertemplate: "%{text}<extra> interval:%{data.name}</extra>",
         showlegend: true,
       };
       return trace;
@@ -253,7 +253,7 @@ export const plotResourceUtilization: DetailChartFunc = (details) => {
               (v) => `${v.toFixed(2)}`,
             ),
             marker: { color: palette[catIndex] },
-            hovertemplate: "%{y:.2f}%<extra> %{fullData.name}</extra>",
+            hovertemplate: `%{y:.2f}% %{fullData.name}<extra>interval:${cadenceKey.interval} (${cadenceKey.runName})</extra>`,
             showlegend: idx == 0,
           };
           return trace;
@@ -365,7 +365,7 @@ export const plotResourceBacklog: DetailChartFunc = (details) => {
             (v) => `${(v * 100).toFixed(2)}`,
           ),
           marker: { color: palette[idx] },
-          hovertemplate: "%{y:.2f}%<extra> %{fullData.name}</extra>",
+          hovertemplate: "%{y:.2f}%<extra>interval:%{fullData.name}</extra>",
         };
 
         return trace;
