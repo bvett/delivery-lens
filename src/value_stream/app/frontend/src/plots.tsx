@@ -1,5 +1,5 @@
 import type { Data } from "plotly.js";
-import type { Run, ResultView, Outcome } from "./types";
+import type { Run, ResultView, Outcome, TaskEventData } from "./types";
 
 export const palette = [
   "#0e766e",
@@ -61,11 +61,6 @@ export const plotMeanStageLoss: DetailChartFunc = (details) => {
   // Use consistent bar color for cadence across runs
   const cadenceColormap = new Map<number, string>();
 
-  const reworkCategories = [
-    [false, "Work"],
-    [true, "Rework"],
-  ];
-
   const workflowStageLabels: [string, string][] = [
     ["pending", "Waiting for Development"],
     ["development", "Development"],
@@ -82,70 +77,108 @@ export const plotMeanStageLoss: DetailChartFunc = (details) => {
     workflowStageLabelMap.set(l[0], l[1]);
   }
 
+  /* keyStore and getGroupKey manage object references that
+     enable map indexing by multiple properties
+  */
+
+  type GroupKey = { stage: string; isRework: boolean };
+  const keyStore: Map<string, GroupKey> = new Map<string, GroupKey>();
+
+  function getGroupKey(stage: string, isRework: boolean): GroupKey {
+    const encodedKey = `${stage}/${isRework}`;
+
+    let result = keyStore.get(encodedKey);
+    if (result !== undefined) {
+      return result;
+    }
+
+    result = { stage: stage, isRework: isRework };
+
+    keyStore.set(encodedKey, result);
+
+    return result;
+  }
+
   return {
-    traces: reworkCategories.flatMap(([reworkKey, reworkLabel]) => {
-      const result = groupByCadence(details).map(
-        ([cadenceKey, detailGroup], idx) => {
-          const groupCadence = cadenceKey.interval;
+    traces: groupByCadence(details).map(([cadenceKey, detailGroup], idx) => {
+      const groupCadence = cadenceKey.interval;
 
-          if (!cadenceColormap.has(groupCadence)) {
-            cadenceColormap.set(groupCadence, palette[idx % palette.length]);
-          }
+      if (!cadenceColormap.has(groupCadence)) {
+        cadenceColormap.set(groupCadence, palette[idx % palette.length]);
+      }
 
-          const allEvents = detailGroup.flatMap((d) => d.view.event_metadata);
-          const filteredEvents = allEvents.filter(
-            (event) =>
-              event.task_type == "development" && event.event_type == "end",
-          );
+      const filteredEvents: TaskEventData[] = detailGroup
+        .flatMap((d) => d.view.event_metadata)
+        .filter(
+          (event) =>
+            event.task_type == "development" && event.event_type == "end",
+        );
 
-          const groupedByStage = Map.groupBy(filteredEvents, (k) => k.event);
-
-          // Sum Losses by task (within a stage)
-
-          const stageAverages = [...groupedByStage.values()].map(
-            (eventGroup) => {
-              const taskMap = Map.groupBy(eventGroup, (e) => e.task_id);
-
-              const lossTotals = [...taskMap.values()].map((v) =>
-                v.reduce((sum, n) => {
-                  return n.is_rework == reworkKey ? sum + n.loss : sum;
-                }, 0),
-              );
-
-              return (
-                lossTotals.reduce((sum, n) => sum + -100 * n, 0) /
-                lossTotals.length
-              );
-            },
-          );
-          const stages = [...groupedByStage.keys()].map((s) =>
-            workflowStageLabelMap.has(s)
-              ? `${workflowStageLabelMap.get(s)}`
-              : "Unknown",
-          );
-
-          const trace: Data = {
-            type: "bar",
-            name: createSeriesLabel(cadenceKey),
-            offsetgroup: createOffsetGroup(cadenceKey),
-            x: stages,
-            y: stageAverages,
-            text: stageAverages.map((s) => {
-              return reworkKey ? `${s.toFixed(2)}% rework` : `${s.toFixed(2)}%`;
-            }),
-            marker: {
-              color: cadenceColormap.get(groupCadence),
-              opacity: reworkKey ? 0.65 : 1,
-            },
-            hovertemplate: "%{text}<extra>%{data.name}</extra>",
-            showlegend: !reworkKey,
-          };
-          return trace;
-        },
+      // Reference map of total number of tasks by stage
+      const taskCounts: Map<string, number> = new Map<string, number>(
+        [...Map.groupBy(filteredEvents, (e) => e.event)].map(
+          ([stage, events]) => [
+            stage,
+            Map.groupBy(events, (e) => e.task_id).size,
+          ],
+        ),
       );
-      return result.flat();
-    }),
 
+      // Grouped by stage and subcategory
+      const eventsByStageAndRework: Map<GroupKey, TaskEventData[]> =
+        Map.groupBy(filteredEvents, (e): GroupKey =>
+          getGroupKey(e.event, e.is_rework),
+        );
+
+      const averageLosses: Map<GroupKey, number> = new Map<GroupKey, number>(
+        [...eventsByStageAndRework.entries()].map(([key, eventsByGroup]) => {
+          /* Summarize loss for each task in the {stage,rework} group. 
+             1. group events by task
+             2. map-reduce the set of task-events to total loss per task
+             3. return the average
+          */
+
+          const taskLossTotals = [
+            ...Map.groupBy(eventsByGroup, (e) => e.task_id).values(),
+          ].map((events: TaskEventData[]) =>
+            events.reduce((sum, n) => sum + -100 * n.loss, 0),
+          );
+
+          const average =
+            taskLossTotals.reduce((sum, n) => sum + n, 0) /
+            (taskCounts.get(key.stage) ?? 0);
+
+          return [key, average] as const;
+        }),
+      );
+
+      const trace: Data = {
+        type: "bar",
+        name: createSeriesLabel(cadenceKey),
+        offsetgroup: createOffsetGroup(cadenceKey),
+        x: [...averageLosses.keys()].map(
+          (groupKey) => workflowStageLabelMap.get(groupKey.stage) ?? "",
+        ),
+        y: [...averageLosses.values()],
+        customdata: [...averageLosses.keys()].map(
+          (groupKey) => `${groupKey.isRework}`,
+        ),
+        text: [...averageLosses.entries()].map((kv): string =>
+          kv[0].isRework
+            ? `${kv[1].toFixed(2)}% rework`
+            : `${kv[1].toFixed(2)}%`,
+        ),
+        marker: {
+          color: cadenceColormap.get(groupCadence),
+          opacity: [...averageLosses.keys()].map((groupKey) =>
+            groupKey.isRework ? 0.65 : 1,
+          ),
+        },
+        hovertemplate: "%{text}<extra>%{data.name}</extra>",
+        showlegend: true,
+      };
+      return trace;
+    }),
     xTitle: "Workflow Stage",
     yTitle: "Mean Stage Loss (%)",
   };

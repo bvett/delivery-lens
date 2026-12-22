@@ -10,6 +10,7 @@ export type ResultView = components["schemas"]["ResultView"];
 export type RunRequest = components["schemas"]["RunRequest"];
 export type Config = components["schemas"]["AppConfig"];
 export type Observation = components["schemas"]["Observation"];
+export type TaskEventData = components["schemas"]["TaskEventData"];
 export const terminal = (run: Run) =>
   ["completed", "completed_with_errors", "cancelled", "failed"].includes(
     run.state,
