@@ -22,23 +22,6 @@ def observations(metrics: PlotData, settings: ModelSettings) -> list[Observation
             )
         ]
     result: list[Observation] = []
-    if metrics.stages:
-        stage = max(metrics.stages, key=lambda item: item.loss_percent)
-        if stage.loss_percent > 0:
-            result.append(
-                Observation(
-                    rule="stage_loss",
-                    message=f"{stage.label} has the largest observed mean stage-visit loss.",
-                    evidence=f"{stage.loss_percent:.2f}% across {stage.visits} visits. "
-                    "These means are not an additive breakdown of total loss.",
-                    property=(
-                        "deployment_cadence"
-                        if stage.stage == "qa_complete" and settings.deployment_cadence
-                        else None
-                    ),
-                    value=max(0, settings.deployment_cadence // 2),
-                )
-            )
     if metrics.backlog:
         queue = max(metrics.backlog, key=lambda item: max(item.waiting, default=0))
         peak = max(queue.waiting, default=0)

@@ -182,7 +182,7 @@ class TestObservations(unittest.TestCase):
         suggestions = observations(metrics, settings)
         self.assertEqual(
             [(s.property, s.value) for s in suggestions],
-            [("deployment_cadence", 2), ("qa_size", 3), ("qa_failure_rate", 0.2)],
+            [("qa_size", 3), ("qa_failure_rate", 0.2)],
         )
         self.assertTrue(all(s.evidence for s in suggestions))
         metrics.loss_percent = None
