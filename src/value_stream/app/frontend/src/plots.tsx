@@ -29,6 +29,24 @@ export type Detail = { run: Run; outcome: Outcome; view: ResultView };
 type DetailChartFunc = (details: Detail[]) => PlotData;
 
 type CadenceKey = { runId: string; runName: string; interval: number };
+const keyStore: Map<string, CadenceKey> = new Map<string, CadenceKey>();
+
+function getCadenceKey(cadenceKey: {
+  runId: string;
+  runName: string;
+  interval: number;
+}): CadenceKey {
+  const encodedKey = `${cadenceKey.runId}/${cadenceKey.runName}/${cadenceKey.interval}`;
+
+  let result = keyStore.get(encodedKey);
+
+  if (result === undefined) {
+    result = cadenceKey;
+    keyStore.set(encodedKey, result);
+  }
+
+  return result;
+}
 
 function createSeriesLabel(cadenceKey: CadenceKey): string {
   return `${cadenceKey.interval} (${cadenceKey.runName})`;
@@ -41,11 +59,11 @@ function createOffsetGroup(cadenceKey: CadenceKey): string {
 function groupByCadence(details: Detail[]): [CadenceKey, Detail[]][] {
   return [
     ...Map.groupBy(details, (detail: Detail) => {
-      return {
+      return getCadenceKey({
         runId: detail.run.id,
         runName: detail.run.name,
         interval: detail.outcome.scenario.settings.deployment_cadence,
-      };
+      });
     }).entries(),
   ];
 }
