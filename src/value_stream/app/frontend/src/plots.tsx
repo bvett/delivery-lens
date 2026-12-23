@@ -123,7 +123,7 @@ export const plotMeanStageLoss: DetailChartFunc = (details) => {
         ),
         text: [...averageLosses.entries()].map((kv): string =>
           kv[0].isRework
-            ? `${kv[1].toFixed(2)}% rework`
+            ? `${kv[1].toFixed(2)}%<br><b>rework</b>`
             : `${kv[1].toFixed(2)}%`,
         ),
         marker: {
