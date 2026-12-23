@@ -34,12 +34,7 @@ class TestQAManager(unittest.TestCase):
         task_router: TaskRouter,
         workflow_state: SDLCWorkflow.WorkflowState,
     ):
-        e = m.request(self.workflow_state, [task])
-
-        if isinstance(e, StoreGet):
-            operator: Resource = yield e
-        else:
-            operator: Resource = e
+        operator = yield m.request(self.workflow_state, [task])
 
         yield self.env.process(
             operator.operate(

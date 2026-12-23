@@ -1,5 +1,6 @@
 """Transactional simulation jobs with durable cursors and startup finalization."""
 
+import json
 import sqlite3
 import time
 from contextlib import contextmanager
@@ -23,6 +24,7 @@ from .database import SqliteDatabase
 from .errors import DatabaseError, DatabaseErrorCode
 from .migrations import DatabaseSchema, Migration, initial_schema
 from .payloads import PayloadRegistry, PayloadTable
+from .result_upgrades import upgrade_outcome_v1
 
 
 class JobMetadata(BaseModel):
@@ -62,6 +64,28 @@ def job_schema() -> DatabaseSchema:
             connection.execute(statement)
 
     base = initial_schema(DatabaseKind.SIMULATION)
+
+    def rewrite_outcomes(connection: sqlite3.Connection) -> None:
+        """Persist upgraded outcomes and update their byte counts together."""
+        registry = job_payloads()
+        rows = connection.execute("SELECT rowid FROM job_models WHERE payload_version=1").fetchall()
+        for (row_id,) in rows:
+            (text,) = connection.execute(
+                "SELECT payload_json FROM job_models WHERE rowid=?", (row_id,)
+            ).fetchone()
+            outcome = registry.deserialize("outcome", 1, text)
+            assert isinstance(outcome, OutcomeData)
+            encoded = registry.serialize("outcome", outcome)
+            size = len(outcome.result.model_dump_json().encode("utf-8")) if outcome.result else 0
+            connection.execute(
+                "UPDATE job_models SET payload_version=?,payload_json=?,byte_count=? "
+                "WHERE rowid=?",
+                (encoded.version, encoded.text, size, row_id),
+            )
+        connection.execute(
+            "UPDATE jobs SET result_bytes=(SELECT COALESCE(SUM(byte_count),0) "
+            "FROM job_models WHERE job_id=jobs.id)"
+        )
 
     def validate(connection: sqlite3.Connection, version: int) -> None:
         """Reject relational counters or identities inconsistent with durable outcomes."""
@@ -103,11 +127,24 @@ def job_schema() -> DatabaseSchema:
                 outcome = registry.deserialize("outcome", payload_version, text)
                 if not isinstance(outcome, OutcomeData):
                     raise TypeError("Expected an outcome payload")
-                result_size = (
-                    len(outcome.result.model_dump_json().encode("utf-8"))
-                    if outcome.result is not None
-                    else 0
-                )
+                result_size = 0
+                if outcome.result is not None:
+                    exclude = None
+                    if payload_version == 1:
+                        # Preflight and backup verification use the v1 byte count.
+                        events = json.loads(text)["result"]["metadata"]["event_metadata"]
+                        exclude = {
+                            "metadata": {
+                                "event_metadata": {
+                                    i: {"task_id"}
+                                    for i, event in enumerate(events)
+                                    if "task_id" not in event
+                                }
+                            }
+                        }
+                    result_size = len(
+                        outcome.result.model_dump_json(exclude=exclude).encode("utf-8")
+                    )
                 valid = valid and (
                     outcome.model_index == index
                     and outcome.status == model_state
@@ -121,14 +158,18 @@ def job_schema() -> DatabaseSchema:
         for (submission_id,) in connection.execute("SELECT id FROM submissions"):
             UUID(submission_id)
 
-    return DatabaseSchema(base.kind, base.migrations + (Migration(2, initialize),), validate)
+    return DatabaseSchema(
+        base.kind,
+        base.migrations + (Migration(2, initialize), Migration(3, rewrite_outcomes)),
+        validate,
+    )
 
 
 def job_payloads() -> PayloadRegistry:
     """Register service-only payload models and independent JSON versions."""
     registry = PayloadRegistry()
     registry.register("job", JobMetadata)
-    registry.register("outcome", OutcomeData)
+    registry.register("outcome", OutcomeData, version=2, upgrades={1: upgrade_outcome_v1})
     registry.bind(PayloadTable("jobs", "job", introduced_in=2))
     registry.bind(PayloadTable("job_models", "outcome", introduced_in=2, nullable=True))
     return registry

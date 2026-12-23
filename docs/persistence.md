@@ -84,6 +84,36 @@ changes require explicit upgrades before validation. Results and processing curs
 commit atomically through explicit storage operations. There is no pickle loading,
 SQL supplied by data, SQLite extension loading, or implicit shared-object saving.
 
+### Upgrade an incompatible JSON payload
+
+1. Find every stored payload that contains the changed model, including nested
+   payloads. Increment the version of each affected kind in its owning registry.
+   For example, adding a required event field affects Studio's `result` and the
+   simulator's `outcome`. Studio's `outcome` stores a summary and keeps its version.
+2. Add one dictionary upgrade per source version. Register the new model with
+   `registry.register("result", ResultData, version=2, upgrades={1: upgrade_result_v1})`.
+   The registry upgrades old JSON before Pydantic validates it and writes current
+   payloads with version 2. Preserve identifiers and unrelated fields. For
+   `task_id`, version 1 preserves task histories through their terminal events.
+   The upgrade assigns one deterministic synthetic UUID per history. These IDs
+   identify tasks within a result. The original UUIDs were never stored.
+3. Choose whether to rewrite rows. Studio upgrades results on read; its byte
+   counts describe the JSON stored on disk. For the simulator, result sizes are
+   checked against the JSON returned to clients, so SQLite migration 3 decodes
+   and reserializes old outcomes and updates their byte counts and job totals in
+   the same transaction. Preflight uses the old result size for old rows so the
+   manager can validate and back up the source before rewriting it.
+4. Test startup against a database written in the old format. Check preserved
+   record IDs, migrated values, current-version writes, and repeat startup. For
+   a rewrite, also check the original payload in the verified backup and confirm
+   that a failed rewrite rolls back.
+
+To apply these upgrades, restart the updated services using their existing SQLite
+paths. Studio reads legacy results on demand, and the simulator migrates its
+database at startup.
+
+### Back up and recover a database
+
 Before a schema migration, the manager creates a verified SQLite backup beside the
 original (`<database>.<unique suffix>.backup`). It verifies integrity, relationships,
 versions, and row counts, then migrates transactionally. A migration failure rolls

@@ -1,7 +1,6 @@
 from typing import Iterable, Optional
 
 from simpy import Environment, Interrupt, Process
-from simpy.resources.store import StoreGet
 
 from value_stream.task import TaskState
 from value_stream.resources import Resource, NoOpResourceTracker, ResourceTracker, ResourcePolicy
@@ -177,12 +176,7 @@ class ResourceOperator:
 
         self._tracker.start_waiting(workflow_state)
 
-        r = self.pool_manager.request(workflow_state, tasks=tasks)
-
-        if isinstance(r, StoreGet):
-            resource = yield r
-        else:
-            resource = r
+        resource = yield self.pool_manager.request(workflow_state, tasks=tasks)
 
         self._tracker.complete_waiting(workflow_state, self.env.now - wait_t)
 
@@ -200,5 +194,4 @@ class ResourceOperator:
             )
         )
 
-        if isinstance(r, StoreGet):
-            self.pool_manager.release(resource)
+        self.pool_manager.release(resource)

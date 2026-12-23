@@ -1,5 +1,6 @@
 import type { Data } from "plotly.js";
 import type { Run, ResultView, Outcome } from "./types";
+import { calculateLosses, GroupKey } from "./plotutils";
 
 export const palette = [
   "#0e766e",
@@ -27,13 +28,43 @@ export type PlotData = {
 export type Detail = { run: Run; outcome: Outcome; view: ResultView };
 type DetailChartFunc = (details: Detail[]) => PlotData;
 
-function groupByCadence(details: Detail[]): [string, Detail[]][] {
+type CadenceKey = { runId: string; runName: string; interval: number };
+const keyStore: Map<string, CadenceKey> = new Map<string, CadenceKey>();
+
+function getCadenceKey(cadenceKey: {
+  runId: string;
+  runName: string;
+  interval: number;
+}): CadenceKey {
+  const encodedKey = `${cadenceKey.runId}/${cadenceKey.runName}/${cadenceKey.interval}`;
+
+  let result = keyStore.get(encodedKey);
+
+  if (result === undefined) {
+    result = cadenceKey;
+    keyStore.set(encodedKey, result);
+  }
+
+  return result;
+}
+
+function createSeriesLabel(cadenceKey: CadenceKey): string {
+  return `${cadenceKey.interval} (${cadenceKey.runName})`;
+}
+
+function createOffsetGroup(cadenceKey: CadenceKey): string {
+  return `${cadenceKey.runId}/${cadenceKey.interval}`;
+}
+
+function groupByCadence(details: Detail[]): [CadenceKey, Detail[]][] {
   return [
-    ...Map.groupBy(
-      details,
-      (detail: Detail) =>
-        `${detail.run.name} @ interval:${detail.outcome.scenario.settings.deployment_cadence}`,
-    ).entries(),
+    ...Map.groupBy(details, (detail: Detail) => {
+      return getCadenceKey({
+        runId: detail.run.id,
+        runName: detail.run.name,
+        interval: detail.outcome.scenario.settings.deployment_cadence,
+      });
+    }).entries(),
   ];
 }
 
@@ -49,43 +80,61 @@ export const plotMeanStageLoss: DetailChartFunc = (details) => {
   // Use consistent bar color for cadence across runs
   const cadenceColormap = new Map<number, string>();
 
+  const workflowStageLabels: [string, string][] = [
+    ["pending", "Waiting for Development"],
+    ["development", "Development"],
+    ["dev_complete", "Waiting for QA"],
+    ["qa_testing", "QA Testing"],
+    ["qa_complete", "Waiting for Deployment"],
+    ["deployment", "Deployment"],
+    ["delivery", "Delivery"],
+    ["support_complete", "Support Complete"],
+  ];
+  const workflowStageLabelMap: Map<string, string> = new Map();
+
+  for (const l of workflowStageLabels) {
+    workflowStageLabelMap.set(l[0], l[1]);
+  }
+
   return {
-    traces: groupByCadence(details).flatMap(([cadence, detailGroup], idx) => {
-      // Set color for cadence
-      const groupCadence =
-        detailGroup[0].outcome.scenario.settings.deployment_cadence;
+    traces: groupByCadence(details).map(([cadenceKey, detailGroup], idx) => {
+      const groupCadence = cadenceKey.interval;
+
       if (!cadenceColormap.has(groupCadence)) {
         cadenceColormap.set(groupCadence, palette[idx % palette.length]);
       }
 
-      // Extract stages
-      const stages = Map.groupBy(
-        detailGroup.flatMap((cd) => cd.view.metrics.stages),
-        (s: { label: string; stage: string; loss_percent: number }) => s.label,
+      // start with view.event_metadata
+
+      const averageLosses: Map<GroupKey, number> = calculateLosses(
+        detailGroup.flatMap((d) => d.view.event_metadata),
       );
-
-      const stageLossAvgs = new Map<string, number>();
-
-      // Calculate average loss for stage across all runs having same cadence
-      for (const [label, losses] of stages.entries()) {
-        const avgLoss =
-          losses.reduce((sum, n) => sum + n.loss_percent, 0) / losses.length;
-
-        stageLossAvgs.set(label, avgLoss);
-      }
 
       const trace: Data = {
         type: "bar",
-        name: cadence,
-        x: [...stageLossAvgs.keys()],
-        y: [...stageLossAvgs.values()],
-        text: [...stageLossAvgs.values()].map((v) => `${v.toFixed(2)}`),
+        name: createSeriesLabel(cadenceKey),
+        offsetgroup: createOffsetGroup(cadenceKey),
+        x: [...averageLosses.keys()].map(
+          (groupKey) => workflowStageLabelMap.get(groupKey.stage) ?? "",
+        ),
+        y: [...averageLosses.values()],
+        customdata: [...averageLosses.keys()].map(
+          (groupKey) => `${groupKey.isRework}`,
+        ),
+        text: [...averageLosses.entries()].map((kv): string =>
+          kv[0].isRework
+            ? `${kv[1].toFixed(2)}%<br><b>rework</b>`
+            : `${kv[1].toFixed(2)}%`,
+        ),
         marker: {
           color: cadenceColormap.get(groupCadence),
+          opacity: [...averageLosses.keys()].map((groupKey) =>
+            groupKey.isRework ? 0.65 : 1,
+          ),
         },
-        hovertemplate: "%{x}<br>%{y:.2f}%<extra>%{fullData.name}</extra> ",
+        hovertemplate: "%{text}<extra> interval:%{data.name}</extra>",
+        showlegend: true,
       };
-
       return trace;
     }),
     xTitle: "Workflow Stage",
@@ -131,7 +180,7 @@ export const plotResourceUtilization: DetailChartFunc = (details) => {
   return {
     traces: categories.flatMap(([catKey, catLabel], catIndex) => {
       const result = groupByCadence(details).flatMap(
-        ([cadence, detailGroup], idx) => {
+        ([cadenceKey, detailGroup], idx) => {
           const activities = detailGroup.flatMap((detail: Detail) => {
             return detail.view.metrics.activity;
           });
@@ -155,14 +204,14 @@ export const plotResourceUtilization: DetailChartFunc = (details) => {
           const trace: Data = {
             type: "bar",
             name: catLabel,
-            offsetgroup: `${cadence}`,
+            offsetgroup: createOffsetGroup(cadenceKey),
             x: Array.from(dataAggregated.keys()),
             y: Array.from(dataAggregated.values()),
             text: Array.from(dataAggregated.values()).map(
               (v) => `${v.toFixed(2)}`,
             ),
             marker: { color: palette[catIndex] },
-            hovertemplate: "%{y:.2f}%<extra> %{fullData.offsetgroup}</extra>",
+            hovertemplate: `%{y:.2f}% %{fullData.name}<extra>interval:${cadenceKey.interval} (${cadenceKey.runName})</extra>`,
             showlegend: idx == 0,
           };
           return trace;
@@ -184,8 +233,9 @@ export const plotResourceBacklog: DetailChartFunc = (details) => {
     note += " Reduced-resolution display; CSV exports retain all events.";
 
   return {
-    traces: groupByCadence(details).flatMap(([cadence, detailGroup], idx) => {
-      /* 
+    traces: groupByCadence(details).flatMap(
+      ([cadenceKey, detailGroup], idx) => {
+        /* 
           Calculate the average amount of time (as a percentage of
           total simulation time) that a backlog existed for each
           of the resource pools (Development, QA Testing, and 
@@ -196,36 +246,36 @@ export const plotResourceBacklog: DetailChartFunc = (details) => {
 
         */
 
-      /*
+        /*
           Consolidate backlog data for detaiGroup
           into single array
         */
 
-      const allBacklogs = detailGroup.flatMap((detail: Detail) => {
-        return detail.view.metrics.backlog;
-      });
+        const allBacklogs = detailGroup.flatMap((detail: Detail) => {
+          return detail.view.metrics.backlog;
+        });
 
-      // Group backlogs by resource (label)
+        // Group backlogs by resource (label)
 
-      const backlogsGrouped = Map.groupBy(
-        allBacklogs,
-        (backlog: {
-          stage: string;
-          label: string;
-          time: number[];
-          waiting: number[];
-        }) => backlog.label,
-      );
+        const backlogsGrouped = Map.groupBy(
+          allBacklogs,
+          (backlog: {
+            stage: string;
+            label: string;
+            time: number[];
+            waiting: number[];
+          }) => backlog.label,
+        );
 
-      const aggregated = new Map<string, number>();
+        const aggregated = new Map<string, number>();
 
-      for (const [label, backlogs] of backlogsGrouped.entries()) {
-        //Calculate average % backlogged time for each resource
+        for (const [label, backlogs] of backlogsGrouped.entries()) {
+          //Calculate average % backlogged time for each resource
 
-        const backlogAverages: number[] = [];
+          const backlogAverages: number[] = [];
 
-        for (const backlog of backlogs) {
-          /*
+          for (const backlog of backlogs) {
+            /*
               backlog.time is an array of timestamps that correlate 
               (by index) to backlog.waiting, which indicates how many
               tasks were waiting for a resource at the corresponding
@@ -238,46 +288,47 @@ export const plotResourceBacklog: DetailChartFunc = (details) => {
 
             */
 
-          const timeDeltas = backlog.time.map((t, i, arr) => {
-            return i < arr.length - 1 ? arr[i + 1] - t : 0;
-          });
+            const timeDeltas = backlog.time.map((t, i, arr) => {
+              return i < arr.length - 1 ? arr[i + 1] - t : 0;
+            });
 
-          /*
+            /*
               Calculate the average by summing all deltas where
               there is a corresponding backlog, then dividing
               by the last timestamp for the backlog
             */
 
-          const avg =
-            timeDeltas.reduce((sum, current, index) => {
-              return backlog.waiting[index] > 0 ? sum + current : sum;
-            }, 0) / backlog.time[backlog.time.length - 1];
+            const avg =
+              timeDeltas.reduce((sum, current, index) => {
+                return backlog.waiting[index] > 0 ? sum + current : sum;
+              }, 0) / backlog.time[backlog.time.length - 1];
 
-          // store the average for the backlog
-          backlogAverages.push(avg);
+            // store the average for the backlog
+            backlogAverages.push(avg);
+          }
+
+          const resourceAverage =
+            backlogAverages.reduce((sum, n) => sum + n, 0) /
+            backlogAverages.length;
+
+          aggregated.set(label, resourceAverage);
         }
 
-        const resourceAverage =
-          backlogAverages.reduce((sum, n) => sum + n, 0) /
-          backlogAverages.length;
+        const trace: Data = {
+          type: "bar",
+          name: createSeriesLabel(cadenceKey),
+          x: Array.from(aggregated.keys()),
+          y: Array.from(aggregated.values()).map((v) => v * 100),
+          text: Array.from(aggregated.values()).map(
+            (v) => `${(v * 100).toFixed(2)}`,
+          ),
+          marker: { color: palette[idx] },
+          hovertemplate: "%{y:.2f}%<extra>interval:%{fullData.name}</extra>",
+        };
 
-        aggregated.set(label, resourceAverage);
-      }
-
-      const trace: Data = {
-        type: "bar",
-        name: cadence,
-        x: Array.from(aggregated.keys()),
-        y: Array.from(aggregated.values()).map((v) => v * 100),
-        text: Array.from(aggregated.values()).map(
-          (v) => `${(v * 100).toFixed(2)}`,
-        ),
-        marker: { color: palette[idx] },
-        hovertemplate: "%{y:.2f}%<extra> %{fullData.name}</extra>",
-      };
-
-      return trace;
-    }),
+        return trace;
+      },
+    ),
 
     xTitle: "Workflow Stage",
     yTitle: "Time Backlogged (%)",

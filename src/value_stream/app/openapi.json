@@ -806,18 +806,10 @@
               }
             ],
             "title": "Loss Percent"
-          },
-          "stages": {
-            "items": {
-              "$ref": "#/components/schemas/StageLoss"
-            },
-            "title": "Stages",
-            "type": "array"
           }
         },
         "required": [
           "loss_percent",
-          "stages",
           "activity",
           "backlog"
         ],
@@ -1005,6 +997,13 @@
         "additionalProperties": false,
         "description": "Collects metrics and observations for a result view.",
         "properties": {
+          "event_metadata": {
+            "items": {
+              "$ref": "#/components/schemas/TaskEventData"
+            },
+            "title": "Event Metadata",
+            "type": "array"
+          },
           "metrics": {
             "$ref": "#/components/schemas/PlotData"
           },
@@ -1024,7 +1023,8 @@
         "required": [
           "scenario_id",
           "metrics",
-          "observations"
+          "observations",
+          "event_metadata"
         ],
         "title": "ResultView",
         "type": "object"
@@ -1388,36 +1388,6 @@
         "title": "ScenarioDefinition",
         "type": "object"
       },
-      "StageLoss": {
-        "additionalProperties": false,
-        "description": "Stores value lost during one workflow stage.",
-        "properties": {
-          "label": {
-            "title": "Label",
-            "type": "string"
-          },
-          "loss_percent": {
-            "title": "Loss Percent",
-            "type": "number"
-          },
-          "stage": {
-            "title": "Stage",
-            "type": "string"
-          },
-          "visits": {
-            "title": "Visits",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "stage",
-          "label",
-          "loss_percent",
-          "visits"
-        ],
-        "title": "StageLoss",
-        "type": "object"
-      },
       "Status": {
         "description": "Enumerates the possible job states.",
         "enum": [
@@ -1454,6 +1424,93 @@
           "step"
         ],
         "title": "SweepRange",
+        "type": "object"
+      },
+      "TaskEventData": {
+        "additionalProperties": false,
+        "description": "Stores one serialized task event.",
+        "properties": {
+          "duration": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration"
+          },
+          "event": {
+            "title": "Event",
+            "type": "string"
+          },
+          "event_type": {
+            "enum": [
+              "start",
+              "end",
+              "terminal"
+            ],
+            "title": "Event Type",
+            "type": "string"
+          },
+          "is_rework": {
+            "title": "Is Rework",
+            "type": "boolean"
+          },
+          "loss": {
+            "title": "Loss",
+            "type": "number"
+          },
+          "resource_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resource Id"
+          },
+          "status": {
+            "enum": [
+              "success",
+              "failure"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "task_id": {
+            "format": "uuid",
+            "title": "Task Id",
+            "type": "string"
+          },
+          "task_type": {
+            "enum": [
+              "development",
+              "support"
+            ],
+            "title": "Task Type",
+            "type": "string"
+          },
+          "time": {
+            "title": "Time",
+            "type": "number"
+          }
+        },
+        "required": [
+          "event",
+          "event_type",
+          "time",
+          "status",
+          "loss",
+          "task_type",
+          "is_rework",
+          "task_id"
+        ],
+        "title": "TaskEventData",
         "type": "object"
       },
       "TaskInput": {

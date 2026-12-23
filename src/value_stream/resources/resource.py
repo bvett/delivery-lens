@@ -115,9 +115,13 @@ class Resource(ABC, BaseModel):
                 task.end(env.now, workflow_state, status=status, resource_id=self._id)
 
                 if status == EventStatus.FAILURE:
-                    yield task_router.route(task=task.as_rework(), status=status)
+                    yield task_router.route(
+                        task=task.as_rework(state=workflow_state), status=status
+                    )
                 else:
-                    yield task_router.route(task=task.clear_rework(), status=status)
+                    yield task_router.route(
+                        task=task.clear_rework(state=workflow_state), status=status
+                    )
 
             # once work is complete, check for previously interrupted work
             # and trigger resumption
@@ -159,3 +163,8 @@ class Resource(ABC, BaseModel):
 
     def _create_process(self, env: Environment, tasks: list[Task]):
         return Resource.ProcessWrapper(env, tasks, self.do_work(env, tasks))
+
+    def is_busy(self):
+        return (self._process is not None and self._process.is_alive) or len(
+            self._suspended_work
+        ) > 0

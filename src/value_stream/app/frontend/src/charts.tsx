@@ -145,7 +145,7 @@ export function Charts({
     plotData = plotResourceBacklog(details);
   }
   const total = plotData.traces.length;
-  if (tab <= 2) plotData.traces = plotData.traces.slice(0, maxSeries);
+  if (tab < 2) plotData.traces = plotData.traces.slice(0, maxSeries);
   const layout: Partial<Layout> = {
     autosize: false,
     width,
@@ -171,8 +171,15 @@ export function Charts({
       automargin: true,
       type: "-",
     },
-    legend: { orientation: "h", y: -0.28, font: { size: 11 } },
-    barmode: tab === 3 ? "stack" : "group",
+    legend: {
+      orientation: "h",
+      y: -0.28,
+      font: { size: 11 },
+      title: [2, 4].includes(tab)
+        ? { text: "Interval (Comparison)" }
+        : undefined,
+    },
+    barmode: [2, 3].includes(tab) ? "stack" : "group",
     uirevision: `${context}-${tab}`,
   };
   return (

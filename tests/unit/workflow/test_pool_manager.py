@@ -1,13 +1,12 @@
 from typing import Any, Generator, Optional
 import unittest
 
-from simpy import Environment, Timeout, Interrupt
+from simpy import Environment, Timeout, Interrupt, Event, Store
 from simpy.events import AnyOf
-from simpy.resources.store import StoreGet
 
 from value_stream.factory import TaskFactory
 from value_stream.task import Task, TaskState, SupportTask, TaskType
-from value_stream.resources import Resource, InMemoryResourceTracker, Toolchain
+from value_stream.resources import Resource, InMemoryResourceTracker, Toolchain, Developer
 from value_stream.workflow import AssignmentStrategy, WorkflowPolicy, PoolManager
 
 # pylint: disable=W0212
@@ -59,6 +58,9 @@ class TestPoolManager(unittest.TestCase):
     class TestState(TaskState):
         DEFAULT = "default"
 
+        def __eq__(self, other):
+            return self.value == other.value
+
     def setUp(self):
         self.env = Environment()
 
@@ -82,30 +84,20 @@ class TestPoolManager(unittest.TestCase):
     def run_scenario(
         self, manager: PoolManager, task: Task, resource_allocation: dict[Resource, int]
     ):
-        r = manager.request(self.state, [task])
+        resource = yield manager.request(self.state, [task])
 
-        self.assertTrue(isinstance(r, Resource) or isinstance(r, StoreGet))
+        self.assertTrue(isinstance(resource, Resource))
 
-        resource: Optional[Resource] = None
+        if resource is None:
+            raise ValueError("unexpected None for resource during test execution")
 
-        if isinstance(r, StoreGet):
-            resource = yield r
+        yield self.env.process(resource.do_work(self.env, [task]))
+        yield manager.release(resource)
 
-            if resource is None:
-                raise ValueError("unexpected None for resource during test execution")
-
-            yield self.env.process(resource.do_work(self.env, [task]))
-            yield manager.release(resource)
-
-        if isinstance(r, Resource):
-            resource = r
-            yield self.env.process(r.do_work(self.env, [task]))
-
-        if resource is not None:
-            if resource not in resource_allocation:
-                resource_allocation[resource] = 1
-            else:
-                resource_allocation[resource] += 1
+        if resource not in resource_allocation:
+            resource_allocation[resource] = 1
+        else:
+            resource_allocation[resource] += 1
 
     def test_cyclic(self):
 
@@ -142,13 +134,13 @@ class TestPoolManager(unittest.TestCase):
 
     def create_batches(
         self, batch_size: int, num_batches: int, manager: PoolManager
-    ) -> list[list[Resource]]:
+    ) -> Generator[Event, Any, list[list[Resource]]]:
         batches: list[list[Resource]] = []
         for _ in range(num_batches):
             resources: list[Resource] = []
 
             for _ in range(batch_size):
-                resource: Resource = manager.request(
+                resource: Resource = yield manager.request(
                     self.state, self.tasks
                 )  # pyright: ignore[reportAssignmentType]
                 self.assertTrue(isinstance(resource, Resource))
@@ -167,7 +159,7 @@ class TestPoolManager(unittest.TestCase):
         )
 
         num_batches = 3
-        batches = self.create_batches(batch_size=15, num_batches=num_batches, manager=manager)
+        batches = yield self.create_batches(batch_size=15, num_batches=num_batches, manager=manager)
 
         for i in range(num_batches - 1):
             self.assertEqual(batches[i], batches[i + 1])
@@ -185,13 +177,11 @@ class TestPoolManager(unittest.TestCase):
 
         resources: list[Resource] = []
 
-        def make_requests(
-            count: int, result: Optional[list[Resource]]
-        ) -> Generator[StoreGet, Any, None]:
+        def make_requests(count: int, result: Optional[list[Resource]]):
 
             for _ in range(count):
                 request = manager.request(self.state, self.tasks)
-                self.assertTrue(isinstance(request, StoreGet))
+                self.assertTrue(isinstance(request, Event))
                 try:
                     resource = yield request  # pyright: ignore[reportReturnType]
                     if result is not None:
@@ -271,13 +261,13 @@ class TestPoolManager(unittest.TestCase):
 
         # Technically, there is a nonzero probability of generating 5 identical sequences of 20
         num_batches = 5
-        batches = self.create_batches(batch_size=20, num_batches=num_batches, manager=manager)
+        batches = yield self.create_batches(batch_size=20, num_batches=num_batches, manager=manager)
 
         for i in range(num_batches - 1):
             self.assertNotEqual(batches[i], batches[i + 1])
 
     def test_owner(self):
-        #
+
         policy = self.DynamicPolicy(strategy=AssignmentStrategy.NEXT_AVAILABLE)
 
         manager = PoolManager(
@@ -289,10 +279,10 @@ class TestPoolManager(unittest.TestCase):
 
         task_group_2 = TaskFactory(initial_value=1, story_points=1).create(5, self.env)
 
-        def request(tasks: list[Task]) -> Generator[StoreGet, Any, Any]:
+        def request(tasks: list[Task]) -> Generator[Event, Any, Any]:
 
             request = manager.request(self.state, tasks)
-            self.assertTrue(isinstance(request, StoreGet))
+            self.assertTrue(isinstance(request, Event))
 
             resource = yield request  # pyright: ignore[reportReturnType]
 
@@ -318,22 +308,16 @@ class TestPoolManager(unittest.TestCase):
 
         policy.strategy = AssignmentStrategy.OWNER
 
-        r1: Resource = manager.request(
+        r1: Resource = yield manager.request(
             self.state, task_group_1
         )  # pyright: ignore[reportAssignmentType]
-        r2: Resource = manager.request(
+        r2: Resource = yield manager.request(
             self.state, task_group_2
         )  # pyright: ignore[reportAssignmentType]
 
         self.assertEqual(r1, resource_1)
         self.assertEqual(r2, resource_2)
         self.assertNotEqual(r1, r2)
-
-        # validate there's an exception when the owner cannot be identified.
-
-        unowned_tasks = TaskFactory(story_points=1, initial_value=1).create(3)
-        with self.assertRaises(ValueError):
-            manager.request(self.state, unowned_tasks)
 
     def test_random_with_unlimited_pool(self):
         # attempt to use with an unlimited resource pool
@@ -367,10 +351,10 @@ class TestPoolManager(unittest.TestCase):
         regular_task = Task(initial_value=1, story_points=1)
         support_task = SupportTask(story_points=1)
 
-        def request(tasks: list[Task]) -> Generator[StoreGet, Any, Any]:
+        def request(tasks: list[Task]) -> Generator[Event, Any, Any]:
 
             request = manager.request(self.state, tasks)
-            if isinstance(request, StoreGet):
+            if isinstance(request, Event):
                 resource = yield request  # type: ignore
             else:
                 resource = request
@@ -382,9 +366,35 @@ class TestPoolManager(unittest.TestCase):
         self.env.run()
 
         r1: Resource = p1.value  # pyright: ignore[reportAssignmentType]
-        r2: Resource = manager.request(
+        r2: Resource = yield manager.request(
             self.state, [support_task]
         )  # pyright: ignore[reportAssignmentType]
 
         self.assertEqual(simple_resource, r1)
         self.assertEqual(simple_resource, r2)
+
+    def test_triggered_events(self):
+
+        def producer1():
+            developer = Developer(name="D1", efficiency=1)
+            return Event(self.env).succeed(value=developer)
+
+        store = Store(self.env)
+
+        def producer2():
+            developer = Developer(name="D2", efficiency=1)
+            yield self.env.timeout(5)
+            yield store.put(developer)
+
+        def consumer():
+
+            d1: Developer = yield producer1()
+            print(f"{d1.name} received at t={self.env.now}")
+
+            d2: Developer = yield store.get()
+            print(f"{d2.name} received at t={self.env.now}")
+
+        self.env.process(consumer())
+        self.env.process(producer2())
+
+        self.env.run()

@@ -27,11 +27,15 @@ class Task(BaseModel):
     creation_sim_t: float = Field(default=0.0, ge=0, frozen=True)
     depreciation_rate: float = Field(default=0.005, ge=0, le=1)
     task_type: TaskType = Field(default=TaskType.DEVELOPMENT)
-    _history: TaskHistory = PrivateAttr(
-        default_factory=lambda data: TaskHistory(epoch_start_sim_t=data["creation_sim_t"])
-    )
     _id: uuid.UUID = PrivateAttr(default_factory=uuid.uuid4)
+    _history: TaskHistory = PrivateAttr(
+        default_factory=lambda data: TaskHistory(
+            epoch_start_sim_t=data["creation_sim_t"], task_id=data["_id"]
+        )
+    )
     is_rework: bool = Field(default=False, init=False)
+
+    _rework_state: Optional[TaskState] = PrivateAttr(default=None)
 
     @property
     def task_id(self) -> uuid.UUID:
@@ -164,6 +168,7 @@ class Task(BaseModel):
             loss=loss,
             task_type=self.task_type,
             is_rework=self.is_rework,
+            resource_id=resource_id,
         )
 
     def start(
@@ -219,22 +224,32 @@ class Task(BaseModel):
         delivered_epoch_t = self.history.epoch.to_epoch_time(sim_t)
         self.history.delivered_value = self.value(delivered_epoch_t)
 
-    def as_rework(self) -> Self:
+    def as_rework(self, state: TaskState) -> Self:
         """Mark the task as rework.
 
         Returns:
             Self: This task, marked as rework.
         """
+
+        if self._rework_state is None or state > self._rework_state:
+            self._rework_state = state
+
         self.is_rework = True
         return self
 
-    def clear_rework(self) -> Self:
+    def clear_rework(self, state: TaskState) -> Self:
         """Clear the task rework flag.
 
         Returns:
             Self: This task, with its rework marker cleared.
         """
-        self.is_rework = False
+
+        # rework stops only when cleared from an equal or greater state
+        # than when created
+
+        if self._rework_state is None or state >= self._rework_state:
+            self.is_rework = False
+            self._rework_state = None
         return self
 
 

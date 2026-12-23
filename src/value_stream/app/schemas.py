@@ -3,7 +3,14 @@
 from typing import Self, Annotated, Literal
 from uuid import UUID, uuid4
 from pydantic import ConfigDict, Field, FiniteFloat, model_validator
-from value_stream.service.schemas import WireModel, ModelInput, TaskInput, ErrorEnvelope, Status
+from value_stream.service.schemas import (
+    WireModel,
+    ModelInput,
+    TaskInput,
+    ErrorEnvelope,
+    Status,
+    TaskEventData,
+)
 
 GENERATOR_VERSION = "1"
 ENGINE_VERSION = "delivery-lens-studio-1"
@@ -223,15 +230,6 @@ class ComparisonMutation(AppModel):
     action: Literal["pin", "unpin", "baseline", "delete"]
 
 
-class StageLoss(AppModel):
-    """Stores value lost during one workflow stage."""
-
-    stage: str
-    label: str
-    loss_percent: float
-    visits: int
-
-
 class ResourceActivity(AppModel):
     """Summarizes activity for one simulation resource."""
 
@@ -255,7 +253,6 @@ class PlotData(AppModel):
     """Stores chart labels and series values."""
 
     loss_percent: float | None
-    stages: list[StageLoss]
     activity: list[ResourceActivity]
     backlog: list[Backlog]
 
@@ -276,6 +273,7 @@ class ResultView(AppModel):
     scenario_id: UUID
     metrics: PlotData
     observations: list[Observation]
+    event_metadata: list[TaskEventData]
 
 
 class AppConfig(AppModel):

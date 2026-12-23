@@ -117,7 +117,7 @@ class TestResourceOperator(unittest.TestCase):
             rework_task: Task = yield self.target.get()
             # rework_task.do_work(story_points=-0.25)
             print(f"rework_task: {rework_task.task_name}  {rework_task.remaining_work()}")
-            yield self.source.put(rework_task.as_rework())
+            yield self.source.put(rework_task.as_rework(state=SDLCWorkflow.WorkflowState.PENDING))
 
         self.env.process(process_rework())
 

@@ -119,8 +119,8 @@ class TestContractAlignment(unittest.TestCase):
             direct_data["metadata"]["event_metadata"],
         ):
             self.assertEqual(
-                {k: v for k, v in left.items() if k != "resource_id"},
-                {k: v for k, v in right.items() if k != "resource_id"},
+                {k: v for k, v in left.items() if k not in ["resource_id", "task_id"]},
+                {k: v for k, v in right.items() if k not in ["resource_id", "task_id"]},
             )
 
     def test_concrete_resource_lists_and_unlimited_pool(self):

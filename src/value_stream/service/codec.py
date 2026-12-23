@@ -163,6 +163,7 @@ def encode_result(result: SimulationResult, model_index: int) -> ResultData:
             is_rework=e.is_rework,
             duration=e.duration,
             resource_id=e.resource_id,
+            task_id=e.task_id,
         )
         for e in result.metadata.event_metadata
     ]
@@ -207,6 +208,7 @@ def decode_result(data: ResultData, original_model: Model) -> SimulationResult:
             duration=e.duration,
             loss=e.loss,
             resource_id=e.resource_id,
+            task_id=e.task_id,
         )
         for e in data.metadata.event_metadata
     ]

@@ -1,4 +1,5 @@
 import unittest
+from uuid import uuid4
 from value_stream.app.errors import AppError
 from value_stream.app.generation import (
     materialize_tasks,
@@ -101,6 +102,7 @@ class TestMetrics(unittest.TestCase):
                 loss=loss,
                 task_type="development",
                 is_rework=False,
+                task_id=uuid4(),
             )
             for status, loss in [("success", -0.1), ("failure", -0.3)]
         ]
@@ -124,8 +126,6 @@ class TestMetrics(unittest.TestCase):
             metadata=MetadataData(event_metadata=events, resource_metadata=records),
         )
         metrics = plot_data(result, tasks)
-        self.assertEqual(metrics.stages[0].loss_percent, 20)
-        self.assertEqual(metrics.stages[0].visits, 2)
         self.assertEqual(metrics.activity[0].shares["success_t"], 50)
         self.assertEqual(metrics.backlog[0].waiting, [0, 1, 0, 0])
 
@@ -143,21 +143,12 @@ class TestObservations(unittest.TestCase):
         from value_stream.app.insights import observations
         from value_stream.app.schemas import (
             PlotData,
-            StageLoss,
             Backlog,
             ResourceActivity,
         )
 
         metrics = PlotData(
             loss_percent=30,
-            stages=[
-                StageLoss(
-                    stage="qa_complete",
-                    label="Waiting for deployment",
-                    loss_percent=20,
-                    visits=8,
-                )
-            ],
             backlog=[Backlog(stage="qa_testing", label="QA", time=[0, 2], waiting=[0, 4])],
             activity=[
                 ResourceActivity(
@@ -180,7 +171,7 @@ class TestObservations(unittest.TestCase):
         suggestions = observations(metrics, settings)
         self.assertEqual(
             [(s.property, s.value) for s in suggestions],
-            [("deployment_cadence", 2), ("qa_size", 3), ("qa_failure_rate", 0.2)],
+            [("qa_size", 3), ("qa_failure_rate", 0.2)],
         )
         self.assertTrue(all(s.evidence for s in suggestions))
         metrics.loss_percent = None

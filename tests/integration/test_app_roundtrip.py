@@ -6,7 +6,7 @@ import json
 import time
 import unittest
 from pathlib import Path
-from uuid import uuid4
+from uuid import UUID, uuid4
 from fastapi.testclient import TestClient
 from jsondiff import JsonDiffer
 from value_stream.app.server import create_app
@@ -49,7 +49,12 @@ class TestAppRoundtrip(unittest.TestCase):
             self.assertEqual(len(run["outcomes"]), 9)
             self.assertEqual(client.post(path + "/runs", json=payload).json()["id"], run_id)
             result_path = f"{path}/runs/{run_id}/results/{run['outcomes'][0]['scenario']['id']}"
-            self.assertEqual(client.get(result_path).status_code, 200)
+            response = client.get(result_path)
+            self.assertEqual(response.status_code, 200)
+            store = app.state.store
+            record = store.run(UUID(w["id"]), UUID(run_id))
+            result = store.result(record, UUID(run["outcomes"][0]["scenario"]["id"]))
+            self.assertEqual(len({event.task_id for event in result.metadata.event_metadata}), 5)
             for kind in ["summary", "events", "resources"]:
                 export = client.get(f"{path}/runs/{run_id}/exports/{kind}")
                 self.assertEqual(export.status_code, 200)

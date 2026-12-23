@@ -1,6 +1,6 @@
 import unittest
 
-from value_stream.workflow import AssignmentStrategy
+from value_stream.workflow import AssignmentStrategy, SDLCWorkflow
 from value_stream.simulation import DefaultSimulationPolicy
 from value_stream.task import Task, SupportTask, TaskType
 
@@ -14,7 +14,7 @@ class TestDefaultSimulationPolicy(unittest.TestCase):
         support_task = Task(initial_value=1, story_points=1, task_type=TaskType.SUPPORT)
         rework_task = Task(
             initial_value=1, story_points=1, task_type=TaskType.DEVELOPMENT
-        ).as_rework()
+        ).as_rework(state=SDLCWorkflow.WorkflowState.PENDING)
 
         scenarios = [
             ([dev_task], AssignmentStrategy.NEXT_AVAILABLE),

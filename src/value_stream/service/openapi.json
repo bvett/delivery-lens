@@ -718,6 +718,11 @@
             "title": "Status",
             "type": "string"
           },
+          "task_id": {
+            "format": "uuid",
+            "title": "Task Id",
+            "type": "string"
+          },
           "task_type": {
             "enum": [
               "development",
@@ -738,7 +743,8 @@
           "status",
           "loss",
           "task_type",
-          "is_rework"
+          "is_rework",
+          "task_id"
         ],
         "title": "TaskEventData",
         "type": "object"

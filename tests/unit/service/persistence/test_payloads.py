@@ -16,6 +16,7 @@ from value_stream.service.persistence.payloads import (
     PayloadTable,
     Upgrade,
 )
+from value_stream.service.persistence.result_upgrades import upgrade_result_v1
 
 
 class ExampleRecord(BaseModel):
@@ -129,6 +130,25 @@ class TestPayloadRegistry(unittest.TestCase):
             with self.subTest(upgrade=upgrade), self.assertRaises(DatabaseError) as error:
                 registry.deserialize("result", 1, '{"value":1}')
             self.assertNotIn("secret-value", str(error.exception))
+
+    def test_legacy_task_history_upgrade_preserves_ids_and_rejects_ambiguous_groups(self) -> None:
+        task_id = str(self.identity)
+        start = {"event_type": "start", "task_id": task_id}
+        terminal = {"event_type": "terminal"}
+        upgraded = upgrade_result_v1({"metadata": {"event_metadata": [start, terminal]}})
+        self.assertEqual(
+            [event["task_id"] for event in upgraded["metadata"]["event_metadata"]],
+            [task_id, task_id],
+        )
+        for events, message in (
+            ([{"event_type": "start"}], "missing its terminal event"),
+            (
+                [start, {"event_type": "end"}, {**terminal, "task_id": str(uuid4())}],
+                "conflicting IDs",
+            ),
+        ):
+            with self.subTest(events=events), self.assertRaisesRegex(ValueError, message):
+                upgrade_result_v1({"metadata": {"event_metadata": events}})
 
     def test_registration_and_binding_reject_configuration_errors(self) -> None:
         def identity(value: dict[str, Any]) -> dict[str, Any]:

@@ -699,8 +699,6 @@ export interface components {
             backlog: components["schemas"]["Backlog"][];
             /** Loss Percent */
             loss_percent: number | null;
-            /** Stages */
-            stages: components["schemas"]["StageLoss"][];
         };
         /**
          * Preview
@@ -808,6 +806,8 @@ export interface components {
          * @description Collects metrics and observations for a result view.
          */
         ResultView: {
+            /** Event Metadata */
+            event_metadata: components["schemas"]["TaskEventData"][];
             metrics: components["schemas"]["PlotData"];
             /** Observations */
             observations: components["schemas"]["Observation"][];
@@ -979,20 +979,6 @@ export interface components {
             team_seed: number;
         };
         /**
-         * StageLoss
-         * @description Stores value lost during one workflow stage.
-         */
-        StageLoss: {
-            /** Label */
-            label: string;
-            /** Loss Percent */
-            loss_percent: number;
-            /** Stage */
-            stage: string;
-            /** Visits */
-            visits: number;
-        };
-        /**
          * Status
          * @description Enumerates the possible job states.
          * @enum {string}
@@ -1009,6 +995,44 @@ export interface components {
             start: number;
             /** Step */
             step: number;
+        };
+        /**
+         * TaskEventData
+         * @description Stores one serialized task event.
+         */
+        TaskEventData: {
+            /** Duration */
+            duration?: number | null;
+            /** Event */
+            event: string;
+            /**
+             * Event Type
+             * @enum {string}
+             */
+            event_type: "start" | "end" | "terminal";
+            /** Is Rework */
+            is_rework: boolean;
+            /** Loss */
+            loss: number;
+            /** Resource Id */
+            resource_id?: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "success" | "failure";
+            /**
+             * Task Id
+             * Format: uuid
+             */
+            task_id: string;
+            /**
+             * Task Type
+             * @enum {string}
+             */
+            task_type: "development" | "support";
+            /** Time */
+            time: number;
         };
         /**
          * TaskInput
