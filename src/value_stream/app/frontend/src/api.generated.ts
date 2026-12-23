@@ -699,8 +699,6 @@ export interface components {
             backlog: components["schemas"]["Backlog"][];
             /** Loss Percent */
             loss_percent: number | null;
-            /** Stages */
-            stages: components["schemas"]["StageLoss"][];
         };
         /**
          * Preview
@@ -979,20 +977,6 @@ export interface components {
              * @default 123
              */
             team_seed: number;
-        };
-        /**
-         * StageLoss
-         * @description Stores value lost during one workflow stage.
-         */
-        StageLoss: {
-            /** Label */
-            label: string;
-            /** Loss Percent */
-            loss_percent: number;
-            /** Stage */
-            stage: string;
-            /** Visits */
-            visits: number;
         };
         /**
          * Status

@@ -5,7 +5,7 @@ from collections import defaultdict
 from value_stream.service.schemas import ResultData, TaskInput
 
 from .errors import AppError
-from .schemas import PlotData, StageLoss, ResourceActivity, Backlog
+from .schemas import PlotData, ResourceActivity, Backlog
 
 STAGES = {
     "pending": "Waiting for development",
@@ -84,18 +84,9 @@ def plot_data(result: ResultData, tasks: list[TaskInput]) -> PlotData:
         for key in CATEGORIES:
             durations[record.state][key] += getattr(record, key) or 0
 
-    stages, activity, backlog = [], [], []
+    activity, backlog = [], []
     for stage in dict.fromkeys([*STAGES, *events, *durations]):
         label = STAGES.get(stage, stage)
-        if events[stage]:
-            stages.append(
-                StageLoss(
-                    stage=stage,
-                    label=label,
-                    visits=len(events[stage]),
-                    loss_percent=sum(events[stage]) / len(tasks),
-                )
-            )
         if stage in durations:
             total = sum(durations[stage].values())
             activity.append(
@@ -128,7 +119,6 @@ def plot_data(result: ResultData, tasks: list[TaskInput]) -> PlotData:
             )
     return PlotData(
         loss_percent=loss_percent(initial, result.summary_result.total_delivered_value),
-        stages=stages,
         activity=activity,
         backlog=backlog,
     )

@@ -230,15 +230,6 @@ class ComparisonMutation(AppModel):
     action: Literal["pin", "unpin", "baseline", "delete"]
 
 
-class StageLoss(AppModel):
-    """Stores value lost during one workflow stage."""
-
-    stage: str
-    label: str
-    loss_percent: float
-    visits: int
-
-
 class ResourceActivity(AppModel):
     """Summarizes activity for one simulation resource."""
 
@@ -262,7 +253,6 @@ class PlotData(AppModel):
     """Stores chart labels and series values."""
 
     loss_percent: float | None
-    stages: list[StageLoss]
     activity: list[ResourceActivity]
     backlog: list[Backlog]
 
