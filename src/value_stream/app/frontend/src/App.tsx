@@ -32,6 +32,7 @@ import {
   fieldScale,
   displayValue,
 } from "./editors";
+import { calculateLosses, GroupKey, workflowStageLabelMap } from "./plotutils";
 const Charts = lazy(() =>
   import("./charts").then((module) => ({ default: module.Charts })),
 );
@@ -1228,70 +1229,116 @@ export default function App() {
           {tab >= 2 && detailViews.length > 0 && (
             <details className="metric-table">
               <summary>Accessible plot data</summary>
-              {detailViews.map(({ run, outcome, view }) => (
-                <div key={run.id + outcome.scenario.id}>
-                  <h3>
-                    {run.name} · {outcome.scenario.name}
-                  </h3>
-                  <div className="table-scroll">
-                    <table>
-                      <thead>
-                        <tr>
-                          {(tab === 2
-                            ? ["Stage", "Mean loss (%)", "Visits"]
-                            : tab === 3
-                              ? [
-                                  "Stage",
-                                  "Category",
-                                  "Recorded duration",
-                                  "Activity share (%)",
-                                ]
-                              : ["Stage", "Time", "Waiting requests"]
-                          ).map((h) => (
-                            <th key={h}>{h}</th>
-                          ))}
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {tab === 2
-                          ? view.metrics.stages.map((s) => (
-                              <tr key={s.stage}>
-                                <td>{s.label}</td>
-                                <td>{s.loss_percent.toFixed(2)}</td>
-                                <td>{s.visits}</td>
-                              </tr>
-                            ))
-                          : tab === 3
-                            ? view.metrics.activity.flatMap((s) =>
-                                Object.keys(s.durations).map((k) => (
-                                  <tr key={s.stage + k}>
-                                    <td>{s.label}</td>
-                                    <td>{k}</td>
-                                    <td>{s.durations[k].toFixed(2)}</td>
-                                    <td>{percent(s.shares[k])}</td>
+              {detailViews.map(({ run, outcome, view }) => {
+                const averageLosses: Map<GroupKey, number> = calculateLosses(
+                  view.event_metadata,
+                );
+
+                type LossRecord = { nonRework: number; rework: number };
+
+                const stageData: Map<string, LossRecord> = new Map<
+                  string,
+                  LossRecord
+                >();
+
+                for (const [key, averageLoss] of averageLosses.entries()) {
+                  let data = stageData.get(key.stage) ?? {
+                    nonRework: 0,
+                    rework: 0,
+                  };
+
+                  if (key.isRework) {
+                    data.rework = averageLoss;
+                  } else {
+                    data.nonRework = averageLoss;
+                  }
+
+                  stageData.set(key.stage, data);
+                }
+                /*
+                  {stage,rework} => number
+
+                  [[stage, number, number]]
+
+              */
+                const x = [...averageLosses.entries()].map(
+                  ([groupKey, average]: [GroupKey, number]) => {
+                    const stage = groupKey.stage;
+
+                    return [stage];
+                  },
+                );
+
+                return (
+                  <div key={run.id + outcome.scenario.id}>
+                    <h3>
+                      {run.name} · {outcome.scenario.name}
+                    </h3>
+                    <div className="table-scroll">
+                      <table>
+                        <thead>
+                          <tr>
+                            {(tab === 2
+                              ? ["Stage", "Loss (%)", "Loss-Rework (%)"]
+                              : tab === 3
+                                ? [
+                                    "Stage",
+                                    "Category",
+                                    "Recorded duration",
+                                    "Activity share (%)",
+                                  ]
+                                : ["Stage", "Time", "Waiting requests"]
+                            ).map((h) => (
+                              <th key={h}>{h}</th>
+                            ))}
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {tab === 2
+                            ? [...stageData.entries()].map(
+                                ([stage, losses]: [string, LossRecord]) => (
+                                  <tr key={stage}>
+                                    <td>
+                                      {workflowStageLabelMap.get(stage) ?? ""}
+                                    </td>
+                                    <td>{losses.nonRework.toFixed(2)}</td>
+                                    <td>{losses.rework.toFixed(2)}</td>
                                   </tr>
-                                )),
+                                ),
                               )
-                            : view.metrics.backlog.flatMap((s) =>
-                                s.time.slice(0, 100).map((t, i) => (
-                                  <tr key={s.stage + i}>
-                                    <td>{s.label}</td>
-                                    <td>{t.toFixed(2)}</td>
-                                    <td>{s.waiting[i]}</td>
-                                  </tr>
-                                )),
-                              )}
-                      </tbody>
-                    </table>
+                            : tab === 3
+                              ? // TODO
+                                view.metrics.activity.flatMap((s) =>
+                                  Object.keys(s.durations).map((k) => (
+                                    <tr key={s.stage + k}>
+                                      <td>{s.label}</td>
+                                      <td>{k}</td>
+                                      <td>{s.durations[k].toFixed(2)}</td>
+                                      <td>{percent(s.shares[k])}</td>
+                                    </tr>
+                                  )),
+                                )
+                              : view.metrics.backlog.flatMap((s) =>
+                                  s.time.slice(0, 100).map((t, i) => (
+                                    <tr key={s.stage + i}>
+                                      <td>{s.label}</td>
+                                      <td>{t.toFixed(2)}</td>
+                                      <td>{s.waiting[i]}</td>
+                                    </tr>
+                                  )),
+                                )}
+                        </tbody>
+                      </table>
+                    </div>
+                    {tab === 4 && (
+                      <p className="hint">
+                        First 100 displayed points per stage. Export resource
+                        history for all observations.
+                      </p>
+                    )}
                   </div>
-                  {tab === 4 && (
-                    <p className="hint">
-                      First 100 displayed points per stage. Export resource
-                      history for all observations.
-                    </p>
-                  )}
-                </div>
-              ))}
+                );
+              })}
             </details>
           )}
           <footer className="workspace-footer">
