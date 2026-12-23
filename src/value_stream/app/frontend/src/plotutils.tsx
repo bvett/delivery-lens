@@ -27,17 +27,15 @@ for (const l of workflowStageLabels) {
 export type GroupKey = { stage: string; isRework: boolean };
 const keyStore: Map<string, GroupKey> = new Map<string, GroupKey>();
 
-function getGroupKey(stage: string, isRework: boolean): GroupKey {
-  const encodedKey = `${stage}/${isRework}`;
+function getGroupKey(groupKey: GroupKey): GroupKey {
+  const encodedKey = `${groupKey.stage}/${groupKey.isRework}`;
 
   let result = keyStore.get(encodedKey);
-  if (result !== undefined) {
-    return result;
+
+  if (result === undefined) {
+    result = groupKey;
+    keyStore.set(encodedKey, result);
   }
-
-  result = { stage: stage, isRework: isRework };
-
-  keyStore.set(encodedKey, result);
 
   return result;
 }
@@ -60,7 +58,7 @@ export function calculateLosses(
   // Grouped by stage and subcategory
   const eventsByStageAndRework: Map<GroupKey, TaskEventData[]> = Map.groupBy(
     filteredEvents,
-    (e): GroupKey => getGroupKey(e.event, e.is_rework),
+    (e): GroupKey => getGroupKey({ stage: e.event, isRework: e.is_rework }),
   );
 
   const result: Map<GroupKey, number> = new Map<GroupKey, number>(
