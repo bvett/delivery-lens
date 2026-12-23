@@ -1,6 +1,6 @@
 import type { Data } from "plotly.js";
 import type { Run, ResultView, Outcome } from "./types";
-import { calculateLosses } from "./plotutils";
+import { calculateLosses, GroupKey } from "./plotutils";
 
 export const palette = [
   "#0e766e",
@@ -94,28 +94,6 @@ export const plotMeanStageLoss: DetailChartFunc = (details) => {
 
   for (const l of workflowStageLabels) {
     workflowStageLabelMap.set(l[0], l[1]);
-  }
-
-  /* keyStore and getGroupKey manage object references that
-     enable map indexing by multiple properties
-  */
-
-  type GroupKey = { stage: string; isRework: boolean };
-  const keyStore: Map<string, GroupKey> = new Map<string, GroupKey>();
-
-  function getGroupKey(stage: string, isRework: boolean): GroupKey {
-    const encodedKey = `${stage}/${isRework}`;
-
-    let result = keyStore.get(encodedKey);
-    if (result !== undefined) {
-      return result;
-    }
-
-    result = { stage: stage, isRework: isRework };
-
-    keyStore.set(encodedKey, result);
-
-    return result;
   }
 
   return {
