@@ -1,5 +1,6 @@
 import type { Data } from "plotly.js";
-import type { Run, ResultView, Outcome, TaskEventData } from "./types";
+import type { Run, ResultView, Outcome } from "./types";
+import { calculateLosses } from "./plotutils";
 
 export const palette = [
   "#0e766e",
@@ -107,49 +108,10 @@ export const plotMeanStageLoss: DetailChartFunc = (details) => {
         cadenceColormap.set(groupCadence, palette[idx % palette.length]);
       }
 
-      const filteredEvents: TaskEventData[] = detailGroup
-        .flatMap((d) => d.view.event_metadata)
-        .filter(
-          (event) =>
-            event.task_type == "development" && event.event_type == "end",
-        );
+      // start with view.event_metadata
 
-      // Reference map of total number of tasks by stage
-      const taskCounts: Map<string, number> = new Map<string, number>(
-        [...Map.groupBy(filteredEvents, (e) => e.event)].map(
-          ([stage, events]) => [
-            stage,
-            Map.groupBy(events, (e) => e.task_id).size,
-          ],
-        ),
-      );
-
-      // Grouped by stage and subcategory
-      const eventsByStageAndRework: Map<GroupKey, TaskEventData[]> =
-        Map.groupBy(filteredEvents, (e): GroupKey =>
-          getGroupKey(e.event, e.is_rework),
-        );
-
-      const averageLosses: Map<GroupKey, number> = new Map<GroupKey, number>(
-        [...eventsByStageAndRework.entries()].map(([key, eventsByGroup]) => {
-          /* Summarize loss for each task in the {stage,rework} group. 
-             1. group events by task
-             2. map-reduce the set of task-events to total loss per task
-             3. return the average
-          */
-
-          const taskLossTotals = [
-            ...Map.groupBy(eventsByGroup, (e) => e.task_id).values(),
-          ].map((events: TaskEventData[]) =>
-            events.reduce((sum, n) => sum + -100 * n.loss, 0),
-          );
-
-          const average =
-            taskLossTotals.reduce((sum, n) => sum + n, 0) /
-            (taskCounts.get(key.stage) ?? 0);
-
-          return [key, average] as const;
-        }),
+      const averageLosses: Map<GroupKey, number> = calculateLosses(
+        detailGroup.flatMap((d) => d.view.event_metadata),
       );
 
       const trace: Data = {
