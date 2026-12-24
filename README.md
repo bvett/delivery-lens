@@ -238,7 +238,7 @@ The simulation processes the tasks through a workflow that models the software d
 
 ![Task Workflow](./src/doc/img/workflow.svg)
 
-The plot provides a breakdown of loss by workflow stage, sub-grouped by deployment interval. The y-value represents the average loss generated at the stage by all simulations with the given interval (displayed as the series).
+The plot provides a breakdown of loss by workflow stage, sub-grouped by deployment interval. The y-value represents the average loss generated at the stage by all simulations with the given interval (displayed as the series). Additionally, loss is subcateogized as to whether it was the byproduct of _rework_, which represents effort spent working on a task that previously failed at a higher stage (such as rework to correct a QA test failure.)
 
 Use the _Detail selection_ dropdown to view individual scenarios. For example, choose the scenario representing _deployment cadence=0, team size=1_:
 
